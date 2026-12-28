@@ -30,6 +30,8 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 28 2026 (0.23.1, local fork) ID8 SPORT BC map. Bench only.
+
 Dec 28 2026 (0.23.0, on the bench only): **M's widgets in every look** (the owner: "apply these widgets to every look").
 - **The pages** made for M in 0.22.0, one thing at a time, in ID8, ID8 SPORT, CURVE, AMBER, HORIZON and POKER too, each in its look's own place, type and
   colours: **now playing** (a title too long for its line goes on in a second one, a size smaller), **the current consumption** (the number and its unit, a
