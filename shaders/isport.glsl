@@ -8,6 +8,7 @@
 // wheel to a line under its tyre's pressure (the lines plain, never green or yellow: no tyre status is read). The rev bar is isrev's, the gauges
 // isgauge's. Until 0.20.0 AMBER's road and POKER's car were drawn here (now horizon's and isgauge's).
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
+uniform vec4 u_mp; // live map in the left widget only
 uniform vec4 u_ia;   // the layer's alpha, -, the drive box's half width (0: none), its middle x
 uniform vec4 u_pa;   // the plate's left point x, y, its right point x, y
 uniform vec4 u_pb;   // the plate's top y, bottom y, its top left corner's x, its bottom left corner's x
@@ -69,5 +70,9 @@ void main() {
     float bx = sdBox(d, vec2(u_ia.z, 16.5), 5.0);
     put(acc, vec3(0.05, 0.06, 0.08), cov(bx) * sstep(16.0, -16.0, d.y) * step(1.0, u_ia.z));
     put(acc, u_c0.rgb * mix(0.95, 0.6, sstep(-16.0, 16.0, d.y)), (cov(abs(bx) - 0.8) + exp(-abs(bx) / 3.0) * 0.2) * step(1.0, u_ia.z));
+    if (u_mp.z > 0.0) {
+        float edge = sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw, 14.0);
+        acc *= 1.0 - cov(edge);
+    }
     finish(acc * u_ia.x, u_t.y);
 }
