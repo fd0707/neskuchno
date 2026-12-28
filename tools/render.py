@@ -230,6 +230,10 @@ def main():
         pg.evaluate('([a, w, h, g]) => { tex8("atlas", a, w, h); tex8("grain", g, 256, 256); }', [base64.b64encode(atlas.tobytes()).decode(), 1024, 1024, base64.b64encode(grain.tobytes()).decode()])
         pg.evaluate('(u) => texImg("back", u)', back_url)
         for sc in scenes:
+            if sc["name"] == "id8m_map" and os.environ.get("NSK_SAMPLE_MAP"):
+                pg.evaluate(open(os.path.join(ROOT, "tools", "map_sample.js")).read())
+            elif os.environ.get("NSK_SAMPLE_MAP"):
+                pg.evaluate('(u) => texImg("back", u)', back_url)
             try:
                 url = pg.evaluate('(s) => renderScene(s)', sc)
             except Exception as e:

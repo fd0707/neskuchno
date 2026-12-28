@@ -108,7 +108,7 @@ const SCENES = [
     { name: 'page_m_cons_idle', pv: 0, page: 'm:media', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 720, speed: 0, gear: 1, flow: 0.9, cons: 9.6 } },      // standing: per hour, no bar
     { name: 'page_m_tyres', page: 'm:cons', cfg: { modeSource: 'manual', manualMode: 'M' }, car: { fuel: 37, rpm: 1850, speed: 118, gear: 6 } },
     // ID8 SPORT's widget in the plate (0.14.0; its first page, the tyres round the car since 0.20.0, is id8m_drive's)
-    { name: 'page_id8m_trip', page: 'id8m:tyres', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
+    { name: 'page_id8m_trip', page: 'id8m:map', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265, tripKm: 284, tripMin: 197, avgSpeed: 86, cons: 9.6 } },
     { name: 'page_id8m_media', page: 'id8m:trip', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, title: 'Nightcall', artist: 'Kavinsky' } },
     { name: 'page_id8m_tyres', page: 'id8m:cons', cfg: { modeSource: 'manual', manualMode: 'ID8M' }, car: { rpm: 1900, speed: 118, gear: 6, driveMode: 1, fuel: 60, torque: 265,     // 0.14.0: the tyres a page
         tyres: { FL: 2.4, FR: 2.4, RL: 2.6, RR: 2.6 }, tyreTemps: { FL: 24, FR: 25, RL: 24, RR: 25 } } },
@@ -173,6 +173,7 @@ function sceneFor(def, setup) {
     // settle the morph from M (the default) to the chosen mode, and the needle
     for (let i = 0; i < 80; i++) m.step(33, car);
     if (def.page) { m.nextPage(); for (let i = 0; i < 6; i++) m.step(33, car); }      // 0.9.4: a BC press a moment ago: the next page, its dots
+    if (def.name === "id8m_map") m.mapWindow(true);
     if (setup) setup(m, car);
     return m;
 }
@@ -233,6 +234,8 @@ if (flags.indexOf('--designs') >= 0) {
     console.log('wrote tools/generated/scenes_designs.json: ' + out.length + ' scenes');
     process.exit(0);
 }
+const reference = SCENES.filter((s) => s.name === "id8m_drive")[0];
+SCENES.push(Object.assign({}, reference, { name: "id8m_map", cfg: Object.assign({}, reference.cfg, { bcPage: "id8m:map" }) }));
 SCENES.forEach((d) => { if (!want.length || want.indexOf(d.name) >= 0) out.push(dump(d.name, sceneFor(d), d)); });
 STARTUP.forEach((s) => {
     if (want.length && want.indexOf(s.name) < 0) return;
