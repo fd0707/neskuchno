@@ -177,21 +177,34 @@ function mY(f) {
 const MFONT = { line: 88, sq: { cap: 40.25, capTop: 23.75 }, tx: { cap: 38.5, capTop: 25.5 }, lt: { cap: 41, capTop: 23 }, mt: { cap: 39.25, capTop: 24.75 }, it: { cap: 38.5, capTop: 25.5 } };
 // the mside layer's rectangle: both rev counters with their dark housing, the red zone's glow and the foot under the band (to y 646)
 const M_RECT = [458, 80, 1004, 566];
-// M's gauges (layer mgauge, shaders/mgauge.glsl; Dec 5 2026, after the ID7 Sport picture). The coolant's arc in the bottom left corner and the
-// oil's, its mirror image, in the bottom right: the rim's outer edge is a superellipse |X / A|^n + |Y / B|^n = 1 round (cx, cy), turned ph
-// radians (fitted to the picture within 0.5 px rms); a value runs along its angle psi = atan(Y / B, X / A) from psi0 (the cold end, at the
-// bottom) to psi1 (the hot end, at the top). The car seen from above in the left wing (the tyres' words round it are text layers), and on the
-// right the average consumption's and the average speed's bars (x of their left end, the middle of the fill's y, width; the range shown).
+// M's gauges (layer mgauge, shaders/mgauge.glsl; Dec 5 2026, after the ID7 Sport picture). The arcs in the bottom corners, one the other's mirror
+// image: the rim's outer edge is a superellipse |X / A|^n + |Y / B|^n = 1 round (cx, cy), turned ph radians (fitted to the picture within 0.5 px
+// rms); a value runs along its angle psi = atan(Y / B, X / A) from psi0 (the low end, at the bottom) to psi1 (the high end, at the top). 0.21.0
+// (the owner, with a photo of an M car's cluster: "the corner: the fuel level in place of the coolant; on the right the coolant in place of the
+// oil"; and "the old geometry needed no change"): the fuel left (its number the tank's litres), the coolant right (cool: its range).
 const MG = {
     c: [121.53, 526.90], A: 105.11, B: 85.23, n: 2.6211, ph: 0.935, psi: [0.5236, 2.7925],
-    cool: [50, 130], oil: [50, 150],
-    car: [318.8, 368.7],
-    bars: [{ x: 1503.2, y: 286.2, w: 217.8, max: 20 }, { x: 1503.2, y: 405.4, w: 217.8, max: 100 }],
+    cool: [50, 130], icon: [[26, 616], [1894, 616]],      // icon: a pump and a thermometer beside them (the bg layer's; 0.21.0)
 };
-const MG_RECT = [0, 270, 1920, 382];          // the corner arcs (y 440 to 652, the glass line to x 9), the car, the bars; the middle is cut off in the shader
+const MG_RECT = [0, 290, 1920, 362];          // the corner arcs (y 440 to 652, the glass line to x 9), the right wing's lines and icons; the middle is cut off in the shader
 const MG_BLUE = [0.01, 0.54, 0.89];           // the cold end's blue, as in the picture
-/** The consumption bar's top in the car's unit (l/100 km and km/l: 20; mpg: 60); its scale reads 0, half of it and all of it. */
-const mConsMax = (unit) => (unit === 'mpg' ? 60 : 20);
+// M's wings (0.21.0, after the same photo; their glass is Dec 5 2026's). The left one, where the tyres were (the owner: "where the TPMS is, the oil
+// temperature and the boost"): two bars, the mirror image of the averages' in the right one until 0.20.0 (bar: x of their left end, the middle of
+// the fill's y, width; the horizon layer's), each with its icon (the shift layer's) and its number over it (val: the right end, the middles, the
+// cap) and its scale's numerals under it (scale: the middles, caps). The oil from 50 to 150 (BMW's own scale), red from OIL_HOT; the boost from 0 to
+// 1 bar (the B58 makes about that; the number tells what is over it). The right one: the trip ("the trip as in the picture") and now playing ("the
+// music") at once: the header over a hairline, three lines (x their left end; their icons are the mgauge layer's, icon px left of it), a second
+// hairline, the song and the artist. shaders/*.glsl hold the same numbers (test/model.test.js).
+const MW = {
+    bar: { x: 199, w: 217.8, y: [286.2, 405.4] }, icon: [[222, 257], [222, 376]],
+    val: [416.8, [258, 377.3], 21.8], scale: [[312.9, 17.7], [434.9, 16.6]],
+    oil: [50, 150], boost: [0, 1],
+    head: [1446, 264, 22], hair: [[1447, 300, 1783], [1447, 452, 1738]],
+    rows: { x: 1530, y: [336, 380, 424], cap: 22, icon: 36 }, song: [1530, 483, 21, 199], singer: [1530, 519, 16, 180],
+    tyres: { c: [1606, 376], s: 0.72, dx: 52, dy: 30, cap: 22, tcap: 12.5 },
+    dots: [1614, 232],
+};
+const MW_RECT = [194, 276, 228, 144];         // the left wing's bars (the horizon layer's part of M)
 /** A point on the left corner arc's rim (its outer edge) at the arc's angle psi, and the outward normal there. */
 function mgAt(psi) {
     const ux = Math.cos(psi), uy = Math.sin(psi), n = MG.n, S = Math.pow(Math.pow(Math.abs(ux), n) + Math.pow(Math.abs(uy), n), 1 / n);
@@ -593,7 +606,7 @@ const LAY = {
     M: {
         speed: { x: 960, y: 481, h: 67, wg: 560, wd: 94 }, shelf: { a: 0 }, tray: { y: 190, a: 0 }, shift: { x: 960, y: 415.4, w: 491.3, h: 9.3, a: 1, n: 1, line: 1 },
         gear: { x: 960, y: 340, h: 96, wg: 560, wd: 94, a: 1 }, sel: { x: 1068, y: 300, h: 22, a: 0 }, rpm: { x: 960, y: 500, h: 26, a: 0 }, chev: { x: 960, y: 520, s: 26, a: 0 },
-        cool: { x: 196, y: 300, h: ROWS.h, a: 1 }, oil: { x: 196, y: 410, h: ROWS.h, a: 1 }, lim: { x: 1616, y: 470, h: 13 }, unit: { x: 1150, y: 467, a: 1 },   // unit: NO DATA, where km/h is
+        cool: { x: 196, y: 300, h: ROWS.h, a: 1 }, oil: { x: 196, y: 410, h: ROWS.h, a: 1 }, lim: { x: 960, y: 224, h: 13 }, unit: { x: 1150, y: 467, a: 1 },   // unit: NO DATA, where km/h is; lim (0.21.0): under the drive mode (the right wing until then)
     },
     // 0.9.0, the own-layer looks: their gear, speed and temperatures are text layers (slots: OWN_SLOTS); these places are where the shaders'
     // own would be (they fade out there) and where the gear layer puts the LIMIT chip and the read layer NO DATA (unit)
@@ -640,11 +653,13 @@ const SLJ = (key, cx, cy, w, cap, align, tone) => {
     const s = cap / JFONT.cap;
     return SL(key, Math.round(cx - w / 2), Math.round(cy - (JFONT.capTop + JFONT.cap / 2) * s), w, Math.round(JFONT.line * s), align, 0, 16, tone);
 };
-// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), M's route card in the middle under the speed, on the
-// road between its lines (narrow at the top, wider down): what to do (unit0), the arrow left of the distance with its unit (wr6, the speed's
+// 0.17.0 (the owner: "in every look the navigation's arrows static, not in the widgets"), M's route card in the middle under the speed (on the
+// road between its lines): what to do (unit0), the arrow left of the distance with its unit (wr6, the speed's
 // squared numerals: M_WR), the bar under them, the street (sub0); while BC turns the right wing's pages
 const M_RC = { slots: [SLJ('unit0', 960, 552, 260, 12, 'center', 'label'), SLJ('sub0', 960, 634, 340, 14, 'center', 'inkDim')],
     dist: [918, 590, 24], arrow: [890, 590, 19], bar: [874, 615, 186] };
+/** A Jost line of M's right wing (0.21.0): its left end (or its right one) at x, its cap's middle at y. */
+const mwJ = (key, x, y, w, cap, align, tone) => SLJ(key, align === 'right' ? x - w / 2 : x + w / 2, y, w, cap, align, tone);
 /**
  * The info block's layouts. Every layout has the same twelve text layers (the keys), so a change of design only moves them. Each: the
  * text layers (rectangle in panel px, alignment, letter spacing px, the most glyphs, which colour of the palette), the cards of the
@@ -669,23 +684,23 @@ const INFO_LAYOUTS = {
         rect: [INFO.x - 4, INFO.y - 4, INFO.w + 8, INFO.h + 8],
         dots: [960, 641],                     // 0.9.4: the page dots' middle (under the cards), shown a moment after a BC press
     },
-    // side (M; Dec 5 2026, after the ID7 Sport picture): the tyres in the left wing round the car seen from above (the mgauge layer draws it), each
-    // pressure beside its wheel, its temperature under it (wr0..wr3), TYRES · BAR over the car (0.10.2, the owner: the TPMS widget laconic: the
-    // lines under the pressures and the units stacked beside TYRES went; unit0, sub0 empty); the average consumption and the average speed over their bars (mgauge) in the right wing.
-    // No range, no now playing (BMW's bottom strip shows the range); ln2b is not used. No plates, no car outline.
+    // side (M; 0.21.0, after the owner's photo of an M car's cluster): the right wing (MW): the trip (its time after the header, lbl0; its length,
+    // the average speed and consumption, val0, lbl1, lbl2, each in its line) and under it now playing (ln2a, ln2b), both at once; the header's word
+    // is mOilL (M_SLOTS). The tyres' keys are the second page's (M_PAGES). (From Dec 5 2026 to 0.20.0 the tyres stood in the left wing and the
+    // averages' bars here, the trip and now playing on BC's pages.) No range (BMW's bottom strip shows it), no plates.
     side: {
         slots: [
-            SLJ('lbl0', 1576, 262, 170, 13.5, 'left', 'label'), SLJ('val0', 1660, 258, 120, 21.8, 'right', 'ink'),
+            mwJ('lbl0', 1520, MW.head[1], 200, MW.head[2], 'left', 'ink'), mwJ('val0', MW.rows.x, MW.rows.y[0], 210, MW.rows.cap, 'left', 'ink'),
             M_RC.slots[0], M_RC.slots[1],                   // 0.17.0: the route card's words and street (empty without a route)
-            SLJ('lbl1', 318.8, 258, 170, 12, 'center', 'label'),
-            SLJ('tFL', 194, 316, 90, 21.9, 'right', 'ink'), SLJ('tFR', 441, 316, 90, 21.9, 'left', 'ink'),
-            SLJ('tRL', 194, 403, 90, 21.9, 'right', 'ink'), SLJ('tRR', 441, 403, 90, 21.9, 'left', 'ink'),
-            SLJ('lbl2', 1584, 382, 170, 13.5, 'left', 'label'), SLJ('ln2a', 1668, 377.3, 120, 21.8, 'right', 'ink'),
-            SLJ('ln2b', 1620, 560, 40, 10, 'left', 'inkDim'),
+            mwJ('lbl1', MW.rows.x, MW.rows.y[1], 210, MW.rows.cap, 'left', 'ink'),
+            mwJ('tFL', 1530, 560, 40, 10, 'left', 'ink'), mwJ('tFR', 1530, 560, 40, 10, 'left', 'ink'),
+            mwJ('tRL', 1530, 560, 40, 10, 'left', 'ink'), mwJ('tRR', 1530, 560, 40, 10, 'left', 'ink'),
+            mwJ('lbl2', MW.rows.x, MW.rows.y[2], 240, MW.rows.cap, 'left', 'ink'),
+            mwJ('ln2a', MW.song[0], MW.song[1], MW.song[3], MW.song[2], 'left', 'ink'), mwJ('ln2b', MW.singer[0], MW.singer[1], MW.singer[3], MW.singer[2], 'left', 'inkDim'),
         ],
         cards: [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
         car: [0, 0, 1, 0],
-        rect: [0, 0, 1, 1], dots: [1611, 238],          // 0.9.4: the right wing's page dots, over its first row
+        rect: [0, 0, 1, 1], dots: MW.dots,              // 0.9.4: the right wing's page dots, over its header
         arrow: M_RC.arrow, bar: M_RC.bar,
     },
 };
@@ -732,7 +747,7 @@ INFO_LAYOUTS.isport = {
 // shows the range, so no widget has a range page any more (ID8's first page, ID8 SPORT's and CURVE's third went; a saved one is the first page).
 const PAGES = {
     info: ['trip', 'tyres', 'media', 'off'],
-    m: ['avg', 'trip', 'media'],
+    m: ['trip', 'tyres'],                               // 0.21.0: the right wing's upper part (now playing always under it; the averages with the trip)
     id8m: ['tyres', 'trip', 'media'],                   // 0.14.0: in the plate, the tyres a page of it (on the plate always until then); 0.20.0: the first, as the picture
     curve: ['media', 'trip', 'tyres'],                  // 0.10.0: CURVE's widget in the middle (now playing first, as the picture)
     amber: ['tyres', 'media', 'trip'],                  // 0.12.0: AMBER's widget in the right dial over the gear (the tyres first, as the picture)
@@ -741,7 +756,7 @@ const PAGES = {
 };
 const PAGE_GROUP = { id8: 'info', m: 'm', id8m: 'id8m', curve: 'curve', amber: 'amber', hz: 'hz', pk: 'pk' };
 const DOTS = { gap: 12, ms: 2600, fade: 400 };          // the page dots: px apart; shown this long after a press, then fading out
-/** The pages saved in the settings ('info:trip m:avg ...') -> { group: page }; anything unknown is the group's first page. */
+/** The pages saved in the settings ('info:trip m:trip ...') -> { group: page }; anything unknown is the group's first page. */
 function parsePages(text) {
     const o = {};
     Object.keys(PAGES).forEach((g) => { o[g] = PAGES[g][0]; });
@@ -807,12 +822,17 @@ const INFO_PAGES_ID8 = {
     // nothing: the dots alone, for a moment
     off: onPage(ID8_CARD, { cards: [NO_CARD, NO_CARD, NO_CARD], rect: [0, 0, 1, 1] }),
 };
-// M's right wing (its bars hidden off the averages): the trip, its time under it; now playing
+// M's right wing: the trip and now playing (the base layout's); BC turns the trip to the tyres round the four wheels (the info layer's), each
+// pressure beside its wheel, its temperature under it (0.21.0: from the left wing); now playing stays under both
 const M_PAGES = {
-    trip: onPage(INFO_LAYOUTS.side, {
-        slots: [SLJ('val0', 1611, 304, 240, 30, 'left', 'ink'), SLJ('lbl2', 1576, 368, 170, 13.5, 'left', 'label'), SLJ('ln2a', 1611, 410, 240, 30, 'left', 'ink')],
-    }),
-    media: onPage(INFO_LAYOUTS.side, { slots: [SLJ('ln2a', 1611, 304, 240, 24, 'left', 'ink'), SLJ('ln2b', 1611, 346, 240, 16.5, 'left', 'inkDim')] }),
+    trip: INFO_LAYOUTS.side,
+    tyres: (() => {
+        const T = MW.tyres, y = (j, d) => T.c[1] + (j < 2 ? -T.dy : T.dy) + d, at = (keys, d, cap, tone) => keys.map((k, j) => mwJ(k, T.c[0] + (j % 2 ? T.dx : -T.dx), y(j, d), 90, cap, j % 2 ? 'left' : 'right', tone));
+        return onPage(INFO_LAYOUTS.side, {
+            slots: at(['tFL', 'tFR', 'tRL', 'tRR'], -8, T.cap, 'ink').concat(at(['lbl0', 'val0', 'lbl1', 'lbl2'], 15, T.tcap, 'inkDim')),
+            car: [T.c[0], T.c[1], T.s, 1], rect: [T.c[0] - 36, T.c[1] - 60, 72, 120],
+        });
+    })(),
 };
 // ID8 SPORT's widget (0.9.12; 0.14.0 in the plate): the tyres round the car (0.20.0: the first page, as the picture; the car shows on this page
 // only), the trip (the base layout's), now playing; the range with the fuel until 0.17.3
@@ -969,22 +989,23 @@ const SCALE_KEYS = [];
 for (let k = 0; k < SCALE.n; k++) SCALE_KEYS.push('sn' + k);
 for (let k = 0; k < SCALE.n; k++) SCALE_KEYS.push('rn' + k);
 // M's own text layers (0.6.0), in the M font: the gear and the speed in the squared numerals, the speed's unit, the corner arcs' readings (Dec 5
-// 2026: the value over its unit, °C). In M the scales' keys carry the rev counters' numerals (0 2 4 6 and the top) and the bars' scales (1, 3, 5).
+// 2026: the value over its unit; 0.21.0: the coolant's right, mCoolV and mCoolL, the fuel's left, M_WR), the oil's number over its bar (mOilV) and the
+// right wing's header (mOilL: TRIP or TYRES \u00b7 BAR). In M the scales' keys carry the rev counters' numerals (0 2 4 6 and the top) and the
+// bars' scales (1, 3, 5).
 // The gear: its letter (D), with the gear's number left of it in bstV (6D, as in the picture), or alone in the middle (P, R, N, D without a gear).
 const M_SLOTS = [
     SLM('mGear', 860, 340, 200, 96.6, 'center', 'sq', 'ink'), SLM('mSpeed', 800, 481.2, 320, 67.5, 'center', 'sq', 'ink'),
     SLM('mUnit', 1111, 467, 90, 19, 'left', 'tx', 'inkDim'),
-    SLM('mCoolL', 100, 563, 60, 17, 'right', 'tx', 'label'), SLM('mCoolV', 81, 531.6, 80, 20.8, 'right', 'tx', 'ink'),
-    SLM('mOilL', 1760, 563, 60, 17, 'left', 'tx', 'label'), SLM('mOilV', 1759, 531.6, 80, 20.8, 'left', 'tx', 'ink'),
+    SLM('mCoolL', 1760, 563, 60, 17, 'left', 'tx', 'label'), SLM('mCoolV', 1759, 531.6, 80, 20.8, 'left', 'tx', 'ink'),
+    SLM('mOilL', MW.head[0], MW.head[1], 150, MW.head[2] * 0.78, 'left', 'tx', 'label'), SLM('mOilV', MW.val[0] - 150, MW.val[1][0], 150, MW.val[2], 'right', 'tx', 'ink'),
 ];
-const M_INFOISH = ['wr0', 'wr1', 'wr2', 'wr3'];
 const M_GEAR_PAIR = SLM('mGear', 948, 340, 180, 96.6, 'left', 'sq', 'ink');
-// M's wr keys (Dec 5 2026): the tyres' temperatures under their pressures (front left, front right, rear left, rear right; 0.10.2: smaller and
-// dim, with their unit) and the corner arcs' words; wr6 the route card's distance with its unit (0.17.0)
+// M's wr keys (Dec 5 2026: the corner arcs' words and the tyres' temperatures; 0.21.0): the fuel's litres over their unit inside the left arc (wr0,
+// wr1), the words over the arcs' tops (wr2, wr3), the boost's number over its bar (wr4); wr6 the route card's distance with its unit (0.17.0)
 const M_WR = [
-    SLM('wr0', 172, 343, 66, 15, 'right', 'tx', 'inkDim'), SLM('wr1', 406, 343, 66, 15, 'left', 'tx', 'inkDim'),
-    SLM('wr2', 172, 430, 66, 15, 'right', 'tx', 'inkDim'), SLM('wr3', 406, 430, 66, 15, 'left', 'tx', 'inkDim'),
-    SLM('wr4', 63, 463, 100, 11, 'center', 'tx', 'label'), SLM('wr5', 1757, 463, 100, 11, 'center', 'tx', 'label'),
+    SLM('wr0', 81, 531.6, 80, 20.8, 'right', 'tx', 'ink'), SLM('wr1', 100, 563, 60, 17, 'right', 'tx', 'label'),
+    SLM('wr2', 63, 463, 100, 11, 'center', 'tx', 'label'), SLM('wr3', 1757, 463, 100, 11, 'center', 'tx', 'label'),
+    SLM('wr4', MW.val[0] - 150, MW.val[1][1], 150, MW.val[2], 'right', 'tx', 'ink'), SLM('wr5', 100, 590, 40, 10, 'center', 'tx', 'ink'),
     Object.assign(SLM('wr6', M_RC.dist[0], M_RC.dist[1], 200, M_RC.dist[2], 'left', 'sq', 'ink'), { max: 16 }),      // 0.17.0: the route card's distance
 ];
 // ID8 SPORT's wr keys (Dec 6 2026): the tyres' temperatures under their pressures (front left, front right, rear left, rear right; 0.10.2:
@@ -1096,7 +1117,7 @@ const mSlots = (key) => OWN_SLOTS[key] || M_SLOTS;
 const lnDrv = () => ({ drv: [LN.gearX, lnY(LN.drvY)], dcap: LN.dcap, dtone: 'inkDim', dw: 300, dset: LN.fS, dsp: LN.sps[2], usp: LN.sps[3], wrm: [LN.gearX, LN.wrmY], wcap: 13, ul: [LN.ul[0], lnY(LN.ul[1]), LN.ul[2]], uset: LN.fN,
     uv: LN_RU, vset: LN.fN });      // 0.12.2: bstV the route card's unit (its left end, middle, cap)
 const X_AT = {
-    m: { drv: [960, 182.4], dcap: 18, dtone: 'ink', wrm: [1616, 500], m: 1 },     // where the picture has the car's badge (no badge of ours); the line under the LIMIT chip
+    m: { drv: [960, 182.4], dcap: 18, dtone: 'ink', wrm: [960, 252], m: 1 },     // where the picture has the car's badge (no badge of ours); the line under the LIMIT chip
     id8: { drv: [960, 180], dcap: 18, wrm: [960, 425], wcap: 15,        // 0.9.0: over the speed; under it (Dec 6 2026: larger)
         rd: [ID8_GEAR[0], 382, 15] },                                     // 0.9.11: OFF / READY (bstL) under the gear (0.9.12: beside the speed)
     // ID8 SPORT (Dec 6 2026): the drive mode in its box at the bottom left, the line under the plate under the LIMIT chip, RPM x 1000 over the rev bar
@@ -1607,14 +1628,10 @@ class NskModel {
         case 'mside': return this._settledOff('ms') ? [0, 0, 1, 1] : M_RECT.slice();
         case 'mgauge': return this._either('ms', MG_RECT, 'pk', PK_DIAL);      // 0.16.0: POKER's (0.18.0: its dials; with M's arcs in a change between them)
         case 'hexa': return this._either('hx', HX_RECT, 'pk', PK_TICK);        // 0.18.0: POKER's dials' ticks and needles (with ID8's chevrons in a change)
-        case 'horizon': return this._either('hz', HZ_RECT, 'ln', LN_ROAD);      // 0.15.0: HORIZON's light, ticks and row; 0.20.0: AMBER's road
+        case 'horizon': return this._either('hz', HZ_RECT, 'ln', LN_ROAD, 'ms', MW_RECT);      // 0.15.0: HORIZON's light, ticks and row; 0.20.0: AMBER's road; 0.21.0: the bars in M's left wing
         case 'isport': return this._settledOff('is') ? [0, 0, 1, 1] : IS_RECT.slice();
         case 'isrev': return this._settledOff('is') ? [0, 0, 1, 1] : IR_RECT.slice();
-        case 'isgauge': {                      // 0.20.0: ID8 SPORT's gauges; AMBER's car (0.12.0), POKER's (0.18.0): what shows, in a change both looks'
-            const r = ['is', 'ln', 'pk'].map((k, j) => (this._settledOff(k) ? null : [IG_RECT, LN_CAR, PK_CAR][j])).filter((x) => x)
-                .reduce((u, x) => unionOf(u, [x[0], x[1], x[0] + x[2], x[1] + x[3]]), null);
-            return r ? rect4(r[0], r[1], r[2], r[3]) : [0, 0, 1, 1];
-        }
+        case 'isgauge': return this._either('is', IG_RECT, 'ln', LN_CAR, 'pk', PK_CAR);      // 0.20.0: ID8 SPORT's gauges; AMBER's car (0.12.0), POKER's (0.18.0)
         case 'curve': return this._settledOff('cv') ? [0, 0, 1, 1] : CV_RECT.slice();
         case 'assist': return this._assistRect();
         case 'route': return this._routeRect();
@@ -1634,11 +1651,14 @@ class NskModel {
 
     /** Settled in a look without this own layer (k: ms, hx, rg, is, cv, ln), or in a morph between two looks without it: it draws nothing and gets a 1 px rectangle. */
     _settledOff(k) { return !this.to[k] && (!this.from || this.morphT >= 1 || !this.from[k]); }
-    /** A layer two looks share (a: one look's alpha key and rectangle, b: the other's): the rectangle of what shows, both's in a change between them. */
-    _either(a, ra, b, rb) {
-        const x = !this._settledOff(a), y = !this._settledOff(b);
-        if (!x || !y) return x ? ra.slice() : y ? rb.slice() : [0, 0, 1, 1];
-        return rect4(Math.min(ra[0], rb[0]), Math.min(ra[1], rb[1]), Math.max(ra[0] + ra[2], rb[0] + rb[2]), Math.max(ra[1] + ra[3], rb[1] + rb[3]));
+    /** A layer looks share (each its alpha key, then its rectangle): the rectangle of what shows, both's in a change between two of them. */
+    _either() {
+        let u = null;
+        for (let j = 0; j < arguments.length; j += 2) {
+            const r = arguments[j + 1];
+            if (!this._settledOff(arguments[j])) u = unionOf(u, [r[0], r[1], r[0] + r[2], r[1] + r[3]]);
+        }
+        return u ? rect4(u[0], u[1], u[2], u[3]) : [0, 0, 1, 1];
     }
 
     /** How much the M font's text layers stand in for the shaders' readings: the look's ms, 0 without text layers (a service whose hello has no
@@ -1678,7 +1698,7 @@ class NskModel {
             u.u_c2 = c4(th.accent, clamp(0.16 * th.spot * D.spot, 0, 0.6));
             u.u_c3 = c4(th.ambient, 0.85 * clamp(1 - L.ms - L.ln - L.pk, 0, 1));   // the rim lights; M (Dec 5 2026), AMBER and POKER have none
             const sc = this.startup.on ? clamp(this.startup.t / 0.5, 0, 1) : 1;
-            u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), 0];
+            u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), this.textLayers ? L.ms : 0];
             u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: HORIZON's map window, see-through
             u.u_mw = [L.ms, L.ms, L.hz, L.pk];                 // M's wings and road; 0.15.0: HORIZON's sky and floor; 0.16.0: POKER's table
         } else if (layer === 'mside') {
@@ -1698,26 +1718,21 @@ class NskModel {
             u.u_c2 = c4(T.accent3, 1);
             u.u_c3 = c4([0.176, 0.169, 0.192], 1);             // the fibre's crest, as in the picture
         } else if (layer === 'mgauge') {
-            // M's corner arcs, the car and the bars (Dec 5 2026). Hidden: nothing that changes is sent, alpha 0
+            // M's corner arcs: the fuel's and the coolant's (0.21.0; the coolant's and the oil's until then). Hidden: nothing that changes is sent, alpha 0
             const cs = Math.cos(MG.ph), sn = Math.sin(MG.ph);
-            if (this._settledOff('ms') && this._settledOff('pk')) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_gb: [MG.n, cs, sn, 0], u_pr: [0, -1, 1, -1] };
+            if (this._settledOff('ms') && this._settledOff('pk')) return { u_box: u.u_box, u_t: [0, 0, 0, 0], u_gb: [MG.n, cs, sn, 0], u_pr: [0, -1, 1, -1], u_wp: [0, 0, 0, 0] };
             // 0.18.0, POKER's dials: its alpha, the rpm's share of its scale (-1 none; the start-up sweep too), the predicted limit's, the speed's
             const P = this._pkShares();
-            u.u_pr = [L.pk, P[0], P[1], P[2]];
+            u.u_pr = this._settledOff('pk') ? [0, -1, 1, -1] : [L.pk, P[0], P[1], P[2]];
             const i = this.in;              // no start-up sweep here (the rev counters have it): the arcs come up with their values, no message a tick
             const fr = (v, r, ok) => (ok && isNum(v) ? clamp((v - r[0]) / (r[1] - r[0]), 0, 1) : -1);
-            const info = this._infoShown() ? 1 : 0, cu = mConsMax(i.consUnit);
             u.u_ga = [MG.c[0], MG.c[1], MG.A, MG.B];
             u.u_gb = [MG.n, cs, sn, L.ms];
-            u.u_gv = [fr(i.coolant, MG.cool, V.coolOk), fr(i.oil, MG.oil, V.oilOk), fr(COOLANT_HOT, MG.cool, true), fr(OIL_HOT, MG.oil, true)];
-            u.u_gc = [MG.car[0], MG.car[1], info, this._warmOn() ? fr(this.oilReady(), MG.oil, true) : -1];
-            const bar = (b, v, max) => [b.x, b.y, b.w, max && isNum(v) ? clamp(v / max, 0, 1) : -1];
-            const avg = this._page('m') === null || this._page('m') === 'avg';                 // 0.9.4: the bars only on the averages' page (else far off the panel)
-            u.u_r0 = avg ? bar(MG.bars[0], i.cons, cu) : [4000, MG.bars[0].y, MG.bars[0].w, -1];
-            u.u_r1 = avg ? bar(MG.bars[1], i.avgSpeed, MG.bars[1].max) : [4000, MG.bars[1].y, MG.bars[1].w, -1];
+            u.u_wp = L.ms && this._infoShown() ? [1, this._page('m') === 'tyres' ? 0 : 1, 0, 0] : [0, 0, 0, 0];      // 0.21.0: M's right wing: its hairlines and icons, with the words
+            u.u_gv = [fr(i.fuel, [0, TANK], true), fr(i.coolant, MG.cool, V.coolOk), fr(COOLANT_HOT, MG.cool, true), 0];
             u.u_c0 = c4(ownTh('ms').ink, 1);
             u.u_c1 = c4(ownTh('ms').accent, 1);
-            u.u_c2 = c4(MG_BLUE, 1);                           // the car's colours are shaders/car.glsl's own (every look's car, Dec 6 2026)
+            u.u_c2 = c4(MG_BLUE, 1);
         } else if (layer === 'isport' || layer === 'isrev' || layer === 'isgauge') {
             // ID8 SPORT (Dec 6 2026, after the owner's picture; 0.20.0 with its details): the plate with what is round the car and the drive box (isport);
             // the rev bar, the hairline, the power's and the torque's bars (isrev); the gauges, and AMBER's and POKER's car (isgauge). Hidden: nothing
@@ -1808,7 +1823,11 @@ class NskModel {
             // limit); the row's bars (the coolant, the oil, the power, the torque: each 0..1, -1 none). Hidden: as the hexa layer
             const hz = L.hz, sweep = this.startup.on && this.startup.sweep;
             u.u_lv = [L.ln, 0, 0, 0];                    // 0.20.0: AMBER's road between its dials (0.12.0; in the isport layer until then)
-            if (!hz) return { u_box: u.u_box, u_t: L.ln ? u.u_t : [0, 0, 0, 0], u_hz: [0, -1, 1, 0], u_lv: u.u_lv };
+            // 0.21.0, the bars in M's left wing: the oil's and the boost's shares (-1 none), the oil's hot mark and its warm one (the warm-up line's)
+            const fr = (v, r, ok) => (ok && isNum(v) ? clamp((v - r[0]) / (r[1] - r[0]), 0, 1) : -1);
+            u.u_wa = [L.ms, 0, 0, 0];
+            u.u_wb = !L.ms ? [-1, -1, 1, -1] : [fr(this.in.oil, MW.oil, V.oilOk), fr(this.in.boost, MW.boost, true), fr(OIL_HOT, MW.oil, true), this._warmOn() ? fr(this.oilReady(), MW.oil, true) : -1];
+            if (!hz) return { u_box: u.u_box, u_t: L.ln || L.ms ? u.u_t : [0, 0, 0, 0], u_hz: [0, -1, 1, 0], u_lv: u.u_lv, u_wa: u.u_wa, u_wb: u.u_wb };
             const pw = this.pw, R = HZ.row, f = (v, j, ok) => (ok && isNum(v) ? clamp((v - R.lo[j]) / (R.hi[j] - R.lo[j]), 0, 1) : -1);
             u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: the dawn's glow stays off the map
             u.u_hz = [hz, V.rpmOk || sweep ? clamp(V.rpm / HZ.rpmMax, 0, 1) : -1, clamp(V.redl.rpm / HZ.rpmMax, 0, 1), 0];
@@ -1899,7 +1918,7 @@ class NskModel {
             // M's rail between the gear and the speed (the layer's name: COMFORT's shift lights, until Dec 5 2026; their code went in 0.19.1)
             const sb = lay.shift, i = this.in;
             u.u_sb = [sb.x, sb.y, sb.w, sb.h];
-            u.u_sl = [0, 0, sb.a, 0];
+            u.u_sl = [this.textLayers ? 1 : 0, 0, sb.a, 0];      // (0.21.0: the icons over the left wing's bars, with their numbers)
             const T = seenTh((k) => k.lay.shift.a > 0.01);
             u.u_c2 = c4(mixC(scaleC(T.plateHi, 0.9), T.ink, clamp(sb.line, 0, 1)), 1);
             // 0.12.0, AMBER's dials in the same layer (M's rail fades with its alpha, sb.a): the speed's and the rpm's places on their scales (knots;
@@ -1939,21 +1958,22 @@ class NskModel {
             u.u_rb = [B[0], B[1], R.trip ? 0 : B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
         } else if (layer === 'temps') {
             const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
+            const cOk = V.coolOk && keep > 0, oOk = V.oilOk && keep > 0;      // 0.21.0: rows that do not show send no values (they stand on their dashes, alpha 0)
             const a = Object.assign({}, lay.cool, { a: lay.cool.a * keep }), b = Object.assign({}, lay.oil, { a: lay.oil.a * keep });
-            const ta = layoutTemp(V.coolOk ? String(clamp(Math.round(this.in.coolant), -40, 215)) : '--', a.h, this.meta);
-            const tb = layoutTemp(V.oilOk ? String(clamp(Math.round(this.in.oil), -40, 215)) : '--', b.h, this.meta);
+            const ta = layoutTemp(cOk ? String(clamp(Math.round(this.in.coolant), -40, 215)) : '--', a.h, this.meta);
+            const tb = layoutTemp(oOk ? String(clamp(Math.round(this.in.oil), -40, 215)) : '--', b.h, this.meta);
             const nsA = numStyle(300, 80, a.h);
-            u.u_ta = [a.x + ta.width / 2, a.y, a.h, V.coolOk ? nsA.w : nsA.w - 1.2];
-            u.u_tb = [b.x + tb.width / 2, b.y, b.h, V.oilOk ? nsA.w : nsA.w - 1.2];
-            u.u_da = [ta.g[0], ta.g[1], ta.g[2], V.coolOk ? 1 : 0];
-            u.u_db = [tb.g[0], tb.g[1], tb.g[2], V.oilOk ? 1 : 0];
+            u.u_ta = [a.x + ta.width / 2, a.y, a.h, cOk ? nsA.w : nsA.w - 1.2];
+            u.u_tb = [b.x + tb.width / 2, b.y, b.h, oOk ? nsA.w : nsA.w - 1.2];
+            u.u_da = [ta.g[0], ta.g[1], ta.g[2], cOk ? 1 : 0];
+            u.u_db = [tb.g[0], tb.g[1], tb.g[2], oOk ? 1 : 0];
             u.u_oa = [ta.o[0], ta.o[1], ta.o[2], ta.width / 2 + 16];
             u.u_ob = [tb.o[0], tb.o[1], tb.o[2], tb.width / 2 + 16];
             const sa = this.meta.sprites.COOLANT, sb = this.meta.sprites.OIL, ss = LBL.temp * D.lbl;
             u.u_la = [a.x + sa.w * ss / 2, a.y - a.h / 2 - 17 - 5 * (D.lbl - 1), ss, a.a];
             u.u_lb = [b.x + sb.w * ss / 2, b.y - b.h / 2 - 17 - 5 * (D.lbl - 1), ss, b.a];
-            const fa = V.coolOk ? clamp((this.in.coolant - COOLANT_RANGE[0]) / (COOLANT_RANGE[1] - COOLANT_RANGE[0]), 0, 1) : 0;
-            const fb = V.oilOk ? clamp((this.in.oil - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]), 0, 1) : 0;
+            const fa = cOk ? clamp((this.in.coolant - COOLANT_RANGE[0]) / (COOLANT_RANGE[1] - COOLANT_RANGE[0]), 0, 1) : 0;
+            const fb = oOk ? clamp((this.in.oil - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]), 0, 1) : 0;
             u.u_ba = [a.x, a.y + a.h / 2 + 12, ROWS.w, fa];
             u.u_bb = [b.x, b.y + b.h / 2 + 12, ROWS.w, fb];
             u.u_wm = [clamp((this.oilReady() - OIL_RANGE[0]) / (OIL_RANGE[1] - OIL_RANGE[0]), 0, 1), this._warmOn() ? 0.85 : 0, 0, 0];     // 0.8.0: the oil bar's warm mark
@@ -1965,7 +1985,7 @@ class NskModel {
             // 0.18.0, POKER's cards: the oil's, the boost's and the coolant's share of their bars, the fuel's of the tank (-1 none); its alpha, its
             // three cards (the gauges' page) or one wide card
             const C = PK.cards, i = this.in, f = (v, j, ok) => (ok && isNum(v) ? clamp((v - C.lo[j]) / (C.hi[j] - C.lo[j]), 0, 1) : -1);
-            u.u_ps = [f(i.oil, 0, V.oilOk), f(i.boost, 1, isNum(i.boost)), f(i.coolant, 2, V.coolOk), isNum(i.fuel) ? clamp(i.fuel / TANK, 0, 1) : -1];
+            u.u_ps = this._settledOff('pk') ? [-1, -1, -1, -1] : [f(i.oil, 0, V.oilOk), f(i.boost, 1, isNum(i.boost)), f(i.coolant, 2, V.coolOk), isNum(i.fuel) ? clamp(i.fuel / TANK, 0, 1) : -1];
             u.u_wm[2] = this._settledOff('pk') ? 0 : L.pk;
             u.u_wm[3] = u.u_wm[2] > 0 && (this._page('pk') || 'gauges') === 'gauges' ? 1 : 0;       // (0 while POKER is not shown: nothing changes)
         }
@@ -2161,15 +2181,16 @@ class NskModel {
 
     /** M's scale keys (Dec 5 2026, after the ID7 Sport picture): the rev counters' numerals 0 2 4 6 and the scale's top (sn7, rn7) right of the
      *  left band's inner edge (left of the right one's), as the picture has them: 16 px from it at 0 and 6, 22 at 2 and 4, on their tick (2, 4) or
-     *  7 px over it; the top's ends 3 px short of the cowl. At the odd keys (1, 3, 5) the right wing's bars' scales (the consumption: sn, the
-     *  average speed: rn) under their start, middle and end. */
+     *  7 px over it; the top's ends 3 px short of the cowl. At the odd keys (1, 3, 5) the left wing's bars' scales (0.21.0: the oil temperature: sn,
+     *  the boost: rn) under their start, middle and end (the right wing's bars' until then). */
     _mScaleSlots() {
         const S = M_SIDE, N = S.num, top = mMax(this.cfg) / 1000;
         return SCALE_KEYS.map((key, n) => {
             const k = n % SCALE.n, right = n >= SCALE.n;
             if (k % 2 === 1 && k < SCALE.n - 1) {
-                const b = MG.bars[right ? 1 : 0], j = (k - 1) / 2, x = b.x + j * b.w / 2 + [1, 2, -3][j];
-                return SLM(key, x - 30, b.y + (right ? 29.5 : 26.7), 60, right ? 16.6 : 17.7, 'center', 'tx', 'ink');
+                const b = MW.bar;
+                const j = (k - 1) / 2, sc = MW.scale[right ? 1 : 0];
+                return SLM(key, b.x + j * b.w / 2 + [1, 2, -3][j] - 30, sc[0], 60, sc[1], 'center', 'tx', 'ink');
             }
             const kk = k === SCALE.n - 1 ? top : k, f = clamp(kk / top, 0, 1), mid = kk === 2 || kk === 4;
             const y = mY(f) - (mid ? 0 : 7), x = Math.min(hyp(S.inn, y) + (mid ? 22 : 16), COWL_X - 3 - 44);
@@ -2279,7 +2300,7 @@ class NskModel {
         const word = this.engineWord();              // 0.9.11: OFF / READY in the rev counter's unit text (ID8: under its gear)
         // the scales' numerals (M and the own-layer looks), once the look has settled (they do not travel with a morph)
         const scaleOn = !!this.to.speedScale && (!this.from || this.morphT >= 1);
-        const sa = q(this.reveal * this.vis);
+        const sa = Math.round(this.reveal * this.vis * 10) / 10;      // (0.21.0: coarser steps than the other texts': two dozen layers come up together at the start)
         const red = this.cfg.ceiling / 1000;
         const twin = !!this.to.twin;
         const mScale = this.to.key === 'm', maxK = Math.floor(this.cfg.rpmMax / 1000), mTop = mMax(this.cfg) / 1000;
@@ -2287,9 +2308,9 @@ class NskModel {
         const isBar = this.to.key === 'id8m';
         SCALE_KEYS.forEach((key, n) => {
             const k = n % SCALE.n, rev = n >= SCALE.n || twin;           // a rev counter's numeral (M: both scales)
-            if (mScale && k % 2 === 1 && k < SCALE.n - 1) {               // M: the right wing's bars' scales (0, half, all; 0.9.4: on the averages' page)
-                const max = n >= SCALE.n ? MG.bars[1].max : mConsMax(i.consUnit);
-                t[key] = !scaleOn || (pg && pg !== 'avg') ? '' : String(Math.round(max * (k - 1) / 4));
+            if (mScale && k % 2 === 1 && k < SCALE.n - 1) {               // M: the left wing's bars' scales (start, middle, end)
+                const r = n >= SCALE.n ? MW.boost : MW.oil, v = r[0] + (r[1] - r[0]) * (k - 1) / 4;
+                t[key] = !scaleOn ? '' : n >= SCALE.n ? v.toFixed(1) : String(v);
                 return;
             }
             if (mScale) {                                                  // M: the even thousands under the scale's top, and the top (sn7, rn7)
@@ -2339,11 +2360,11 @@ class NskModel {
         t.mCoolL = 'COOLANT'; t.mOilL = 'OIL';
         t.mCoolV = (V.coolOk ? String(Math.round(i.coolant)) : DASH) + deg;
         t.mOilV = (V.oilOk ? String(Math.round(i.oil)) : DASH) + deg;
-        if (!OWN_SLOTS[tk]) {                         // M (Dec 5 2026): the value over its unit inside the corner arc, the word over the arc's top (wr4, wr5)
-                                                      // fades M's out in M's places: their strings as M's, never a word cut by its slot
-            t.mCoolL = t.mOilL = '\u00b0C';
+        if (!OWN_SLOTS[tk]) {                         // M: the coolant's value over its unit inside the right arc; 0.21.0: the oil's number with its unit over
+                                                      // the left wing's bar, the right wing's header
             t.mCoolV = V.coolOk ? String(Math.round(i.coolant)) : DASH;
-            t.mOilV = V.oilOk ? String(Math.round(i.oil)) : DASH;
+            t.mCoolL = '\u00b0C';
+            t.mOilL = !shown ? '' : pg === 'tyres' ? tyreLbl : 'TRIP';
         }
         if (tk === 'id8m' || tk === 'curve') t.mCoolL = t.mCoolV = t.mOilL = t.mOilV = '';      // ID8 SPORT: the gauges' labels are scale keys; CURVE: none
         if (tk === 'id8m') {                          // 0.14.0: ID8 SPORT's power (PS) and torque (Nm), whole, from 0 (none while the engine brakes); a dash without
@@ -2388,19 +2409,19 @@ class NskModel {
         if (mScale) {                                 // M: the rev counters' unit at the right one's foot (the M font has no ×), the gear's number
             t.bstL = settled ? word || '1/min x 1000' : '';
             t.bstV = pair ? sq(String(i.gear)) : '';
-            // the info keys: the averages over their bars (right), the tyres round the car (left); their temperatures in wr0..wr3, in the car's unit
-            const tt = i.tyreTemps || {}, tF = i.tUnit === 'F';
-            t.lbl0 = '\u00d8 ' + String(i.consUnit || 'l/100km').replace('100km', '100 km');
-            t.val0 = isNum(i.cons) ? num(i.cons, 1) : DASH;
-            t.unit0 = t.sub0 = '';                    // 0.10.2: the units in the label (TYRES \u00b7 BAR) and after each temperature
-            t.lbl1 = tyreLbl;
-            t.lbl2 = '\u00d8 ' + (i.speedUnit || 'km/h');
-            t.ln2a = isNum(i.avgSpeed) ? String(Math.round(i.avgSpeed)) : DASH;
-            t.ln2b = '';
-            ['FL', 'FR', 'RL', 'RR'].forEach((c, j) => { const v = tt[c]; t['wr' + j] = !scaleOn ? '' : (isNum(v) ? String(Math.round(tF ? v * 9 / 5 + 32 : v)) : DASH) + '\u00b0' + (tF ? 'F' : 'C'); });
-            t.wr4 = scaleOn ? 'COOLANT' : ''; t.wr5 = scaleOn ? 'OIL' : ''; t.wr6 = '';
-            if (pg === 'trip') { t.lbl0 = 'TRIP'; t.val0 = tripKm + ' km'; t.lbl2 = 'TIME'; t.ln2a = tripTm + ' h'; }       // 0.9.4: the right wing's pages
-            else if (pg === 'media') { t.lbl0 = 'NOW PLAYING'; t.val0 = t.lbl2 = ''; t.ln2a = song; t.ln2b = singer; }
+            // the info keys (0.21.0): the right wing: the trip (its time after the header) or the tyres round the four wheels, now playing under it
+            clear(INFO_KEYS);
+            t.ln2a = song; t.ln2b = singer;
+            if (pg === 'tyres') {
+                ['FL', 'FR', 'RL', 'RR'].forEach((c, j) => { t['t' + c] = pres(c); t[['lbl0', 'val0', 'lbl1', 'lbl2'][j]] = tTemp(c); });
+            } else {
+                t.lbl0 = tripTm + ' h'; t.val0 = tripKm + ' km'; t.lbl1 = '\u00d8 ' + avgS + ' ' + spU;
+                t.lbl2 = '\u00d8 ' + avgC + ' ' + coU.replace('100km', '100 km');
+            }
+            if (scaleOn) {                            // the fuel's litres inside the left arc, the arcs' words, the boost over its bar
+                t.wr0 = isNum(i.fuel) ? String(Math.round(i.fuel)) : DASH; t.wr1 = 'L'; t.wr2 = 'FUEL'; t.wr3 = 'COOLANT';
+                t.wr4 = (isNum(i.boost) ? this._boost() : DASH) + ' bar';
+            }
         }
         if (isBar) {                                  // ID8 SPORT (Dec 6 2026): the widget (0.14.0: in the plate; the tyres one of its pages), RPM x 1000
             const tt = i.tyreTemps || {}, tF = i.tUnit === 'F', deg = tF ? '\u00b0F' : '\u00b0C';
@@ -2458,7 +2479,6 @@ class NskModel {
             if (n >= 0 || (WR_KEYS.indexOf(sl.key) >= 0 && this.to.key !== 'id8')) c[3] = scaleOn && t[sl.key] ? sa : 0;      // (0.17.0: ID8's are its trip's units and the route card's: the info block's)
             if (pkOn && sl.key === 'wr6' && !shown) c[3] = 0;      // 0.18.0: POKER's tyres' unit follows the info block's setting (the tyres do)
             if (pkG && PK_UNITS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;      // its gauges' units: readings, whatever the info setting
-            if (mScale && (M_INFOISH.indexOf(sl.key) >= 0 || (n >= 0 && n % 2 === 1 && n % SCALE.n < SCALE.n - 1)) && !shown) c[3] = 0;     // M: the tyres' temperatures and the bars' scales follow the info block's setting
             if (M_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? ma : 0;  // whatever the info block's setting: these are readings
             if (X_KEYS.indexOf(sl.key) >= 0) c[3] = t[sl.key] ? sa : 0;
             out[sl.key] = { text: t[sl.key], color: c };
@@ -2563,14 +2583,20 @@ class NskModel {
                 add(['thermometer', 'fuelPump'][j], 'isgauge', j ? [ix - 14, iy - 15, ix + 14, iy + 15] : [ix - 20, iy - 20, ix + 20, iy + 26]);
             });
         }
-        if (L.ms >= 1) {             // M (Dec 5 2026): the triangles beside the gear (shift layer); the car and the bars (mgauge, text layers only; 0.10.2: no tyres' lines)
-            const sh = lay.shift, ty = sh.y - 64.2;
+        if (L.ms >= 1) {             // M (Dec 5 2026): the triangles beside the gear (shift layer); with text layers (0.21.0): the left wing's bars with their
+            const sh = lay.shift, ty = sh.y - 64.2;      // scales (horizon), their icons (shift), the right wing's hairlines and icons (mgauge), the corner arcs' (bg)
             add('triangleL', 'shift', [sh.x - sh.w / 2 + 26.2, ty - 10.9, sh.x - sh.w / 2 + 39.6, ty + 10.9]);
             add('triangleR', 'shift', [sh.x + sh.w / 2 - 39.6, ty - 10.9, sh.x + sh.w / 2 - 26.2, ty + 10.9]);
-            const c = MG.car, nt = !this.textLayers;
-            add('car', 'mgauge', [c[0] - 44, c[1] - 94, c[0] + 44, c[1] + 94], nt);
-            const offA = this._page('m') !== null && this._page('m') !== 'avg';            // 0.9.4: the bars on the averages' page
-            MG.bars.forEach((b, j) => add(['consBar', 'speedBar'][j], 'mgauge', [b.x - 1, b.y - 5, b.x + b.w + 1, b.y + (j ? 11.5 : 5)], nt || offA));
+            const nt = !this.textLayers, B = MW.bar, off = nt || !this._infoShown(), tyres = this._page('m') === 'tyres';
+            B.y.forEach((y, j) => {
+                const c = MW.icon[j];
+                add(['oilBar', 'boostBar'][j], 'horizon', [B.x - 1, y - 5, B.x + B.w + 1, y + 11.5], nt);
+                add(['oilIcon', 'boostIcon'][j], 'shift', [c[0] - (j ? 19 : 23), c[1] - 17, c[0] + (j ? 20 : 24), c[1] + 15], nt);
+            });
+            MG.icon.forEach((c, j) => add(['fuelPump', 'thermometer'][j], 'bg', j ? [c[0] - 16.5, c[1] - 17, c[0] + 16.5, c[1] + 16] : [c[0] - 14.5, c[1] - 13, c[0] + 25.5, c[1] + 15], nt));
+            MW.hair.forEach((h, j) => add('hairline' + j, 'mgauge', [h[0], h[1] - 3, h[2] + 3, h[1] + 3], off));
+            MW.rows.y.forEach((y, j) => { const x = MW.rows.x - MW.rows.icon; add(['distIcon', 'dialIcon', 'dropIcon'][j], 'mgauge', [x - 17, y - 14, x + 17, y + 14], off || tyres); });
+            add('noteIcon', 'mgauge', [MW.song[0] - 47, MW.song[1] - 12, MW.song[0] - 23, MW.song[1] + 17], off);
         }
         if (L.cv >= 1) {             // CURVE (0.10.0): the drive box (the widest name's: a parallelogram, its bounding box) and the song's cover on its page
             const w = cvBox('INDIVIDUAL')[2], y0 = CV.ry[0] + CV.box, y1 = CV.bot - 3;
@@ -2830,7 +2856,7 @@ class NskModel {
 module.exports = {
     PAGES, PAGE_GROUP, parsePages, KEY_MAX, ROUTE_KEYS, ROUTE_M, routeDraw,
     NskModel, MODES, DEFAULTS, MORPH_MS, STARTUP_MS, LAY, THEMES, INFO, INFO_SLOTS, INFO_LAYOUTS, DESIGNS,
-    SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, it, iu, LT_ADV, MT_ADV, mY, CV_K, CV_A, LN, lnR, lnRo,
+    SCALE, SCALE_KEYS, M_KEYS, X_KEYS, A_KEYS, WR_KEYS, ASSIST_AT, BOOST, M_SIDE, M_F, MFONT, sq, lt, mt, it, iu, LT_ADV, MT_ADV, mY, CV_K, CV_A, LN, lnR, lnRo, MG, mgAt, MW,
     LIM_PITCH, IS_PW, psOf, HZ, hzY, HZ_RC, HZ_RU, HZ_MAP, PK, PK_RC, PK_RU, PK_SPEED, pkAt, pkSpeedU,
     modeFromDrive, driveName, predictRedline, oilReadyAt, layoutText, layoutTab, layoutTemp, layoutNum, layoutSlots, numStyle, lerpTree, look, GLYPH, blendLook,
 };

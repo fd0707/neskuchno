@@ -6,6 +6,7 @@
 // M (Dec 5 2026, after the owner's ID7 Sport picture): two wings of dark glass behind the side readings, their top edge rising towards the rev
 // counters (a cubic fitted to the picture), their inner side following the rev counters' housing; between the rev counters' feet the road
 // running towards the speed: a glass shoulder each side and light streaks from a vanishing point under the speed. Still: nothing moves.
+// 0.21.0: the icons beside its corner arcs.
 // HORIZON (0.15.0): its sky over the horizon's line (y = 468 + 16 ((x - 960) / 860)², shared/nsk_model.js's HZ), lighter downwards, its last
 // band brighter still, a black floor under it with faint lines to the vanishing point (19, fainter outwards) and four across; still too (its
 // light, the rpm, is the horizon layer's).
@@ -18,7 +19,7 @@ uniform vec4 u_c0;   // floor colour in the middle (rgb), grain amount
 uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
-uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility, -
+uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility; M's icons beside its corner arcs (0.21.0; 0: none)
 uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): see-through, the phone's map is drawn under this layer
 uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
 
@@ -29,6 +30,24 @@ float ray(float m, float dy, float k, float y0, float y1, float w) {
 
 // 0.19.0, HORIZON's map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
 float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
+
+// M's icons beside its corner arcs (0.21.0; the mgauge layer's arcs; shared/nsk_model.js's MG.icon): the fuel's pump with an arrow to the filler's
+// side on the left, the coolant's thermometer over two waves on the right; o: from the left one's middle
+float corners(vec2 o) {
+    float ic, wy, b = abs(o.x + 3.0);
+    if (o.x < 100.0) {
+        ic = max(max(b - 7.5, abs(o.y) - 11.5), 0.6 - max(b - 4.8, abs(o.y + 5.2) - 3.6));
+        ic = min(ic, min(max(b - 9.5, abs(o.y - 12.0) - 1.3), max(abs(o.x - 8.6) - 1.0, abs(o.y - 1.5) - 7.0)));
+        ic = min(ic, max(15.0 - o.x, abs(o.y - 1.0) * 0.8 + (o.x - 24.0) * 0.6));
+    } else {
+        o.x -= 1868.0;
+        wy = o.y - 1.5 * sin(o.x * 0.62) - 13.0;
+        ic = min(max(abs(o.x) - 1.9, abs(o.y + 6.0) - 10.0), length(o - vec2(0.0, 4.0)) - 4.4);
+        ic = min(ic, max(max(abs(o.x - 4.6) - 3.2, abs(mod(o.y + 16.0, 5.0) - 1.2) - 0.9), abs(o.y + 8.5) - 8.0));
+        ic = min(ic, max(abs(abs(wy) - 2.4) - 0.95, abs(o.x) - 15.5));
+    }
+    return cov(ic);
+}
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
@@ -55,6 +74,7 @@ void main() {
             + vec3(0.325, 0.404, 0.471) * ray(m, dy, 1.52, 543.0, 608.0, 1.0) + vec3(0.569, 0.663, 0.725) * ray(m, dy, 1.22, 545.0, 633.0, 1.2)
             + vec3(0.81, 1.0, 1.0) * ray(m, dy, 1.08, 543.0, 578.0, 0.9) + vec3(1.0) * ray(m, dy, 1.16, 604.0, 645.0, 1.2)) * r;
     }
+    if (u_w.w > 0.0 && p.y > 580.0 && abs(p.x - 960.0) > 890.0) c = mix(c, vec3(0.8, 0.8, 0.83), corners(p - vec2(26.0, 616.0)) * u_w.w);
     if (u_mw.z > 0.0) {
         float dx = p.x - 960.0, ax = dx / 860.0, hd = p.y - 468.0 - 16.0 * ax * ax, vy = max(p.y - 448.7, 1.0), m = dx / vy / 1.033;
         vec3 h = mix(vec3(0.012, 0.02, 0.039), vec3(0.027, 0.071, 0.149), clamp(p.y / 446.0, 0.0, 1.0));
