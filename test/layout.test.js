@@ -67,6 +67,7 @@ const PAGE_WORST = {
     },
     id8m: {             // 0.14.0: the widget in the plate (the power and the torque: WORST_IS; 0.17.3: no range page); 0.20.0: the tyres round the car
         // the first page: each pressure with its unit after it (wr0..wr3), its temperature under its line
+        map: { lbl1: 'NAVIGATION', ln2a: 'Waiting for map' },
         keys: ['val0', 'lbl1', 'ln2a', 'ln2b', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV'],
         trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
         cons: { lbl1: 'CONSUMPTION', val0: NOW, ln2a: NOW_UNIT, ln2b: NOW_AVG },

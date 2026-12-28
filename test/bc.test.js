@@ -95,7 +95,7 @@ test('the pages: each look\'s list, the saved text read back (anything unknown i
     // trip on its left (no page)
     // 0.23.0 (the owner, Dec 28 2026: "apply these widgets to every look"): M's four pages in every look, in M's order from the look's own first page
     // (HORIZON's trip always on its left, POKER's tyres always in its row: no page of theirs)
-    assert.deepStrictEqual(M.PAGES, { info: ['trip', 'media', 'cons', 'tyres', 'off'], m: ['trip', 'media', 'cons', 'tyres'], id8m: ['tyres', 'trip', 'media', 'cons'],      // (0.20.0: ID8 SPORT's tyres first, as its picture)
+    assert.deepStrictEqual(M.PAGES, { info: ['trip', 'media', 'cons', 'tyres', 'off'], m: ['trip', 'media', 'cons', 'tyres'], id8m: ['tyres', 'map', 'trip', 'media', 'cons'],      // (0.20.0: ID8 SPORT's tyres first, as its picture)
         curve: ['media', 'cons', 'tyres', 'trip'],
         amber: ['tyres', 'trip', 'media', 'cons'], hz: ['media', 'cons', 'tyres'], pk: ['gauges', 'trip', 'media', 'cons'] });     // 0.10.0: CURVE's widget in the middle, now playing first (the owner's picture); 0.12.0: AMBER's in its right dial, the tyres first (the picture); 0.19.2: LENS's went with it; 0.19.3: WHITE RING's too
     // 0.22.0 (the owner, Dec 28 2026: "too much information in M's widgets, make the music a widget of its own, add the current consumption")
@@ -237,6 +237,8 @@ test('ID8 SPORT (0.14.0): the widget in the plate: the tyres round the car (it s
     const P = (n) => M.sq(n) + ' ' + M.iu('bar');       // 0.20.0: each pressure with its unit after it, its temperature under its line (0.10.2: the unit in one label over the car)
     const T = [P('2.4'), P('2.4'), '—', P('2.5'), '24°C'], none = ['', '', '', '', ''];
     assert.deepStrictEqual([on(), tyres().slice(0, 5), tyres().slice(8), txt(m, ['val0', 'ln2a', 'ln2b'])], [[1, 1], T, ['', ''], ['', '', '']], 'the tyres\' page first: the car, the pressures, their temperatures');
+    turn(m);
+    assert.strictEqual(m.info().ln2a.text, 'Waiting for map');
     turn(m);
     assert.deepStrictEqual([on(), tyres().slice(0, 5)], [[0, 0], none], 'the car not on the trip\'s page');
     assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a', 'ln2b']), ['TRIP', '37 km', '1:04 h  ·  Ø 51 km/h', '']);

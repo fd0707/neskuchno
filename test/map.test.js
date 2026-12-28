@@ -36,7 +36,7 @@ async function setup(o) {
     };
     f.u = (name, key) => { const l = mock.layers.get(eng.refs[eng.layers.map((y) => y.name).indexOf(name)]); return l && l.uniforms[key]; };
     f.text = (key) => { const t = eng.texts.filter((y) => y.key === key)[0]; return t && mock.layers.get(t.ref).text; };
-    f.window = () => { const a = f.u('bg', 'u_mp'), b = f.u('horizon', 'u_mp'); assert.deepStrictEqual(a, b, 'both layers agree'); return a[2] > 0; };
+    f.window = () => { const a = f.u('bg', 'u_mp'), b = f.u(x.settings && x.settings.manualMode === 'ID8M' ? 'isport' : 'horizon', 'u_mp'); assert.deepStrictEqual(a, b, 'both layers agree'); return a[2] > 0; };
     f.card = () => f.text('lbl0');
     f.n = (op) => mock.opsOf(op).length;
     f.show = async () => {
@@ -245,4 +245,30 @@ test('the host refused, or taken over by another app: HORIZON goes on with its c
     await f.done();
 });
 
+test('ID8 SPORT: BC opens only the left plate, restores it on loss and gives up map on next BC', async () => {
+    const f = await setup({ settings: { manualMode: 'ID8M', mapWindow: false } });
+    try {
+        const src = f.mock.mapSource();
+        await f.show();
+        await f.run(2000, src.frame);
+        assert.strictEqual(f.n('host'), 0);
+        f.eng._bcPress(120, 'BC');
+        await f.run(2500, src.frame);
+        const r = [168, 232, 476, 210], h = f.mock.opsOf('host')[0];
+        assert.deepStrictEqual([h.x,h.y,h.w,h.h], r);
+        for (const l of ['bg','isport']) assert.deepStrictEqual(f.u(l,'u_mp'),r);
+        assert.strictEqual(f.text('ln2a'), '');
+        assert.strictEqual(f.u('isport','u_ic')[3],0);
+        assert.ok(f.settings.get('bcPage').includes('id8m:map'));
+        await f.run(4500);
+        assert.ok(!f.window() && !f.mock.hosted);
+        assert.strictEqual(f.text('ln2a'),'Waiting for map');
+        await f.run(14000,src.frame);
+        assert.ok(f.window());
+        f.eng._bcPress(120, 'BC');
+        await f.run(1000, src.frame);
+        assert.ok(!f.window() && !f.mock.hosted);
+        assert.strictEqual(f.text('lbl1'), 'TRIP');
+    } finally { await f.done(); }
+});
 run('map.test.js').then((n) => process.exit(n ? 1 : 0));
