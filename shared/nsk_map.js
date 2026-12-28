@@ -143,7 +143,12 @@ class MapWindow {
     }
 
     /** Every tick. want: the setting is on and HORIZON shows, settled and not giving way; speed: km/h or null. */
-    step(want, speed) {
+    step(want, speed, rect) {
+        const targetRect = rect || RECT;
+        if (this.state !== 'off' && this.activeRect && this.activeRect.some((v, i) => v !== targetRect[i])) {
+            this._end('window changed');
+            return;
+        }
         const now = this.now(), dt = this.lastStep ? Math.min(1000, Math.max(0, now - this.lastStep)) : 0;
         this.lastStep = now;
         if (!want) {
@@ -160,7 +165,8 @@ class MapWindow {
             this.at = now;
             this.why = 'asking';
             this._say('asking for the map of ' + s.app);
-            if (this.host(RECT) === false) this.refused('the client did not take it');
+            this.activeRect = targetRect.slice();
+            if (this.host(targetRect) === false) this.refused('the client did not take it');
             return;
         }
         const p = this._picture();

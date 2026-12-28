@@ -754,7 +754,7 @@ INFO_LAYOUTS.isport = {
 const PAGES = {
     info: ['trip', 'media', 'cons', 'tyres', 'off'],    // 0.23.0 (the owner: "apply these widgets to every look"): M's pages in every look, one thing on each, in M's order from the look's own first page
     m: ['trip', 'media', 'cons', 'tyres'],              // 0.22.0: the right wing, one at a time (0.21.0: trip / tyres with now playing under both)
-    id8m: ['tyres', 'trip', 'media', 'cons'],                   // 0.14.0: in the plate, the tyres a page of it (on the plate always until then); 0.20.0: the first, as the picture
+    id8m: ['tyres', 'map', 'trip', 'media', 'cons'],                   // 0.14.0: in the plate, the tyres a page of it (on the plate always until then); 0.20.0: the first, as the picture
     curve: ['media', 'cons', 'tyres', 'trip'],                  // 0.10.0: CURVE's widget in the middle (now playing first, as the picture)
     amber: ['tyres', 'trip', 'media', 'cons'],                  // 0.12.0: AMBER's widget in the right dial over the gear (the tyres first, as the picture)
     hz: ['media', 'cons', 'tyres'],                             // 0.15.0: HORIZON's widget on the right (now playing first, as its concept; 0.17.3: the trip on the left)
@@ -872,7 +872,9 @@ const M_PAGES = {
 };
 // ID8 SPORT's widget (0.9.12; 0.14.0 in the plate): the tyres round the car (0.20.0: the first page, as the picture; the car shows on this page
 // only), the trip (the base layout's), now playing; the range with the fuel until 0.17.3
+const IS_MAP = [168, 232, 476, 210]; // 1088:480, panel pixels
 const IS_PAGES = Object.assign({
+    map: onPage(INFO_LAYOUTS.isport, {}),
     trip: INFO_LAYOUTS.isport,
     // 0.23.0: the consumption now over a bar as the power's, the average under it
     cons: onPage(INFO_LAYOUTS.isport, { slots: consPair('val0', 'ln2a', IS_WC.x, 290, 42).concat([isWC('ln2b', 384, 21, 'inkDim')]), use: [IS_WC.x - 110, 341, 220, 3, 11, 0, 0.77] }),
@@ -1163,7 +1165,7 @@ const X_AT = {
     id8: { drv: [960, 180], dcap: 18, wrm: [960, 425], wcap: 15,        // 0.9.0: over the speed; under it (Dec 6 2026: larger)
         rd: [ID8_GEAR[0], 382, 15] },                                     // 0.9.11: OFF / READY (bstL) under the gear (0.9.12: beside the speed)
     // ID8 SPORT (Dec 6 2026): the drive mode in its box at the bottom left, the line under the plate under the LIMIT chip, RPM x 1000 over the rev bar
-    id8m: { drv: IS.box, dcap: IS.dcap, dtone: 'ink', dset: 'it', dw: 290, wrm: [900, 632], rl: [1545, 104, 15] },      // (0.20.0: slanted)
+    id8m: { drv: IS.box, dcap: IS.dcap, dtone: 'ink', dset: 'it', dw: 232, wrm: [900, 632], rl: [1545, 104, 15] },      // (0.20.0: slanted)
     // CURVE (0.10.0): the drive mode in its box (slots() sizes the box to the name), the warm-up line under the gear, the rev counter's unit
     // (OFF / READY) left of the right scale's top numeral where the picture has "ePower %" (ul: its right end, middle, cap)
     curve: { drv: cvBox('').slice(0, 2), dcap: CV.dcap, dtone: 'zoneC', dw: CV_BAND - 14, wrm: CV.wrm, wcap: 13, uv: CV_RU, vset: 'lt',     // (uv, 0.17.0: bstV the route card's unit)
@@ -1551,7 +1553,12 @@ class NskModel {
     /** 0.19.0, HORIZON's map window (shared/nsk_map.js decides): open, the left card gives its place to the phone's map, drawn under our layers. */
     mapWindow(on) { this.mapOn = !!on; }
     /** Whether the look shown now has a place for it: HORIZON, chosen and settled, its start-up over, its widgets on. */
-    mapFits() { return this.to.key === 'hz' && this.chosenMode() === 'HORIZON' && this._settled() && !this.startup.on && !!this._widgetGroup('hz'); }
+    sportMap() { return this.to.key === 'id8m' && this.chosenMode() === 'ID8M' && this._page('id8m') === 'map'; }
+    mapRect() { return (this.sportMap() ? IS_MAP : HZ_MAP).slice(); }
+    mapFits() {
+        const hz = this.to.key === 'hz' && this.chosenMode() === 'HORIZON' && !!this._widgetGroup('hz');
+        return (hz || this.sportMap()) && this._settled() && !this.startup.on;
+    }
     _settled() { return !this.from || this.morphT >= 1; }
     _mapOpen() { return this.mapOn && this.mapFits(); }
 
@@ -1747,7 +1754,7 @@ class NskModel {
             u.u_c3 = c4(th.ambient, 0.85 * clamp(1 - L.ms - L.ln - L.pk, 0, 1));   // the rim lights; M (Dec 5 2026), AMBER and POKER have none
             const sc = this.startup.on ? clamp(this.startup.t / 0.5, 0, 1) : 1;
             u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), this.textLayers ? L.ms : 0];
-            u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: HORIZON's map window, see-through
+            u.u_mp = this._mapOpen() ? this.mapRect() : [0, 0, 0, 0];      // 0.19.0: HORIZON's map window, see-through
             u.u_mw = [L.ms, L.ms, L.hz, L.pk];                 // M's wings and road; 0.15.0: HORIZON's sky and floor; 0.16.0: POKER's table
         } else if (layer === 'mside') {
             // M's rev counters (Dec 5 2026, after the ID7 Sport picture): the measured edges, the rpm along the rim, the red end and the amber under it.
@@ -1815,6 +1822,7 @@ class NskModel {
                 u.u_gz = [own, Math.round(isCoolF(COOLANT_HOT, true) * 7) / 7, IS.lean, IS.gw];     // red from the segment the hot mark is in (lit from about 117 degC)
             } else {
                 const dl = this._drvLabel();
+                u.u_mp = this._mapOpen() && this.sportMap() ? this.mapRect() : [0, 0, 0, 0];
                 u.u_ia = [own, 0, dl ? isBoxHalf(dl) : 0, IS.box[0]];
                 u.u_pa = [IS.L[0], IS.L[1], IS.R[0], IS.R[1]];
                 u.u_pb = [IS.top, IS.bot, IS.tl, IS.bl];
@@ -1880,7 +1888,7 @@ class NskModel {
             u.u_wb = !L.ms ? [-1, -1, 1, -1] : [fr(this.in.oil, MW.oil, V.oilOk), fr(this.in.boost, MW.boost, true), fr(OIL_HOT, MW.oil, true), this._warmOn() ? fr(this.oilReady(), MW.oil, true) : -1];
             if (!hz) return { u_box: u.u_box, u_t: L.ln || L.ms ? u.u_t : [0, 0, 0, 0], u_hz: [0, -1, 1, 0], u_lv: u.u_lv, u_wa: u.u_wa, u_wb: u.u_wb };
             const pw = this.pw, R = HZ.row, f = (v, j, ok) => (ok && isNum(v) ? clamp((v - R.lo[j]) / (R.hi[j] - R.lo[j]), 0, 1) : -1);
-            u.u_mp = this._mapOpen() ? HZ_MAP.slice() : [0, 0, 0, 0];      // 0.19.0: the dawn's glow stays off the map
+            u.u_mp = this._mapOpen() ? this.mapRect() : [0, 0, 0, 0];      // 0.19.0: the dawn's glow stays off the map
             u.u_hz = [hz, V.rpmOk || sweep ? clamp(V.rpm / HZ.rpmMax, 0, 1) : -1, clamp(V.redl.rpm / HZ.rpmMax, 0, 1), 0];
             u.u_hb = [f(this.in.coolant, 0, V.coolOk), f(this.in.oil, 1, V.oilOk), f(pw && Math.max(pw.ps, 0), 2, !!pw), f(pw && Math.max(pw.nm, 0), 3, !!pw)];
         } else if (layer === 'assist') {
@@ -2060,7 +2068,7 @@ class NskModel {
     /** 0.9.10: a route runs and its turns can be read (shared/nsk_route.js), the setting wants the card and the widgets can show it. */
     _routeActive() { return this.cfg.route !== false && !!(this.in.route && this.in.route.active) && this.textLayers && this._infoShown(); }
     /** Whether a look shows the route card now: in its own place while a route runs (0.12.2 AMBER's; 0.17.0 every look's). */
-    _routeCard(key) { return !!this._widgetGroup(key) && this._routeActive() && !this._mapOpen(); }      // (0.19.0: the map in its place)
+    _routeCard(key) { return !!this._widgetGroup(key) && this._routeActive() && (key === 'id8m' || !this._mapOpen()); }      // (0.19.0: the map in its place)
     /** 0.17.3: HORIZON's trip card on the left (0.17.2's range card's places): its widget shown and no route card in its place. */
     _hzTripCard() { return this.to.key === 'hz' && !!this._widgetGroup('hz') && !this._routeActive() && !this._mapOpen(); }
     /** The page a look's widget shows, or null (no pages: the look's own layout). */
@@ -2520,7 +2528,8 @@ class NskModel {
                 t[IS_TT[j]] = scaleOn && ty && shown ? (isNum(v) ? String(Math.round(tF ? v * 9 / 5 + 32 : v)) : DASH) + deg : '';
             });
             t.bstL = settled ? it(word || 'RPM x 1000') : '';
-            if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
+            if (pi === 'map' && !this._mapOpen()) { t.lbl1 = 'NAVIGATION'; t.ln2a = 'Waiting for map'; }
+            else if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
             else if (pi === 'media') { t.lbl1 = 'NOW PLAYING'; playing('id8m'); }
             else if (pi === 'cons') using('lbl1', 'val0', 'ln2a');
         }

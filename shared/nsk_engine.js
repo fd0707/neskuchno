@@ -854,8 +854,8 @@ class NskEngine {
      *  nothing of BMW's to give way to (our layers are see-through then: a map left under them would lie over BMW's pop-up). Both ways at once:
      *  the window closes in the frame the map goes. */
     _stepMap() {
-        const cr = this.cr, on = this.settings.get('mapWindow') === true && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
-        this.map.step(on, this.sig.read().speed);
+        const cr = this.cr, on = (this.model.sportMap() || this.settings.get('mapWindow') === true) && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
+        this.map.step(on, this.sig.read().speed, on ? this.model.mapRect() : null);
         this.model.mapWindow(on && this.map.open());
     }
 
