@@ -872,7 +872,9 @@ const M_PAGES = {
 };
 // ID8 SPORT's widget (0.9.12; 0.14.0 in the plate): the tyres round the car (0.20.0: the first page, as the picture; the car shows on this page
 // only), the trip (the base layout's), now playing; the range with the fuel until 0.17.3
-const IS_MAP = [168, 232, 476, 210]; // 1088:480, panel pixels
+// Aligned video bounds, including the antialiased rim. The two shaders clip inside them.
+const IS_MAP = [44, 104, 824, 480];
+const IS_LEFT = [IS.L[0], IS.L[1], (IS.tl-IS.L[0])/(IS.L[1]-IS.top), (IS.bl-IS.L[0])/(IS.bot-IS.L[1])];
 const IS_PAGES = Object.assign({
     map: onPage(INFO_LAYOUTS.isport, {}),
     trip: INFO_LAYOUTS.isport,
@@ -1754,7 +1756,9 @@ class NskModel {
             u.u_c3 = c4(th.ambient, 0.85 * clamp(1 - L.ms - L.ln - L.pk, 0, 1));   // the rim lights; M (Dec 5 2026), AMBER and POKER have none
             const sc = this.startup.on ? clamp(this.startup.t / 0.5, 0, 1) : 1;
             u.u_w = [sc * 2100 - 90, this.startup.on && sc < 1 ? 0.26 * (1 - sc * 0.5) : 0, mix(0.6, 0.3, kNight), this.textLayers ? L.ms : 0];
-            u.u_mp = this._mapOpen() ? this.mapRect() : [0, 0, 0, 0];      // 0.19.0: HORIZON's map window, see-through
+            u.u_mp = this._mapOpen() ? this.mapRect() : [0, 0, 0, 0];      // Both map windows use panel coordinates.
+            u.u_left = IS_LEFT.slice();
+            u.u_cut = this._mapOpen() && this.sportMap() ? [IS.top, IS.bot, IS.g1, IS.lean] : [0,0,0,0];
             u.u_mw = [L.ms, L.ms, L.hz, L.pk];                 // M's wings and road; 0.15.0: HORIZON's sky and floor; 0.16.0: POKER's table
         } else if (layer === 'mside') {
             // M's rev counters (Dec 5 2026, after the ID7 Sport picture): the measured edges, the rpm along the rim, the red end and the amber under it.

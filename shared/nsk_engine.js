@@ -211,7 +211,10 @@ class NskEngine {
             wanted: () => this.state === 'on' && this.infoOn && this.settings.get('route') !== false, why: () => this.sig.routeWhy() });
         // 0.19.0: the map window: asks cluster-render for the map target's video under our layers, and gives it back
         this.map = new MapWindow({ log: this.log, now: this.now,
-            host: (r) => (this.cr ? this.cr.host('panel', { target: 'map', x: r[0], y: r[1], w: r[2], h: r[3], shown: true }) : false),
+            host: (r) => (this.cr ? this.cr.host('panel', Object.assign(
+                { target: 'map', x: r[0], y: r[1], w: r[2], h: r[3], shown: true },
+                // Keep the 1088x480 feed at native scale, its centre at panel x=436.
+                this.model.sportMap() ? { src_x: 152, src_y: 0, src_w: r[2], src_h: r[3] } : {})) : false),
             unhost: () => { try { if (this.cr) this.cr.unhost('map'); } catch (e) { /* gone */ } } });
         this.stopped = false;
         this.settings.onChange(() => this._settingsChanged());
