@@ -30,6 +30,11 @@ test('app.json signals are exactly the whitelist, read / subscribe flags only; t
         got[i] = {};
         Object.keys(APP.signals[i]).forEach((k) => {
             if (k === '_optional') return;
+            if (k === '_broadcasts' && i === 'de.bmw.infotainment.a4a.carplay.CarPlayManager') {
+                assert.deepStrictEqual(APP.signals[i][k], ['onScreenChange']);
+                got[i].onScreenChange = 's';
+                return;
+            }
             if (k === '_instances') { assert.strictEqual(APP.signals[i][k], Signals.INSTANCES[i], i + ': only the instances nsk_signals.js watches'); return; }
             assert.ok(!/^_/.test(k), 'no _methods / _broadcasts: ' + i + '.' + k);
             got[i][k] = APP.signals[i][k];
@@ -111,7 +116,7 @@ test('nothing in what ships can reach diagnostics, coding, mileage or the car\'s
     ['diag', 'dids', 'ecus', 'sgbd', 'car', 'readonly-diag', 'engine', 'sim', 'parked', 'hud_claim'].forEach((n) => assert.ok(!fs.existsSync(path.join(ROOT, 'kit/runtime', n + '.js')), 'kit/runtime/' + n + '.js must not ship'));
 });
 
-test('our code writes no files and opens no sockets other than the cluster-render unix socket', () => {
+test('core engine has no file or socket writers outside cluster-render (optional CarTV capture tested separately)', () => {
     OWN.filter((f) => !/nsk_atlas|nsk_shaders|nsk_thumbs/.test(f)).forEach((f) => {
         const c = code(f);
         assert.ok(!/child_process|writeFile|appendFile|createWriteStream|http\.|https\.|dgram|\bnet\.(connect|createServer)/.test(c), f);

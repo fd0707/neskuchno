@@ -40,7 +40,7 @@ test('the kit build (build.py) accepts app.json and produces the package, in a t
     assert.ok(js.indexOf('visible.js') < 0, 'preview-only files do not ship');
 });
 
-test('the built manifest asks for every interface of app.json as attributes only: no broadcast, no write flag, one method: queryContent (0.9.10)', () => {
+test('the built manifest asks for every interface of app.json as attributes plus CarPlay screen owner, no write flag, one method: queryContent (0.9.10)', () => {
     const m = JSON.parse(fs.readFileSync(path.join(stage, 'source/manifest.json'), 'utf8'));
     const mine = Object.keys(H.APP.signals);
     const Q = 'de.bmw.infotainment.navigation.guiding.GuidanceEventList';
@@ -51,7 +51,9 @@ test('the built manifest asks for every interface of app.json as attributes only
             assert.deepStrictEqual(p, { instances: 'Main_Instance', methods: ['queryContent'] });
             return;
         }
-        assert.deepStrictEqual(Object.keys(p).sort(), ['attributes', 'instances'], i + ' has more than attributes');
+        const cpScreen = i === 'de.bmw.infotainment.a4a.carplay.CarPlayManager';
+        if (cpScreen) assert.deepStrictEqual(p.broadcasts, ['onScreenChange']);
+        assert.deepStrictEqual(Object.keys(p).sort(), cpScreen ? ['attributes','broadcasts','instances'] : ['attributes', 'instances'], i + ' has more than attributes');
         if (H.APP.signals[i]._instances) assert.deepStrictEqual([].concat(p.instances), [H.APP.signals[i]._instances], i + ': its named instance');
         Object.keys(p.attributes).forEach((a) => assert.ok(['r', 's', 'rs'].indexOf(p.attributes[a]) >= 0, i + '.' + a + ' = ' + p.attributes[a]));
     });

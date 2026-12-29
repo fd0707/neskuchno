@@ -369,4 +369,88 @@ test('Only lift the live hosted ID8 map for the exact duplicate speed overlay, r
     } finally {await f.done();}
 });
 
+test('CarTV: transient BC page uses the original map cut, drops on D, no resume or late frame', async () => {
+    const f = await setup({ settings:{manualMode:'ID8M',bcPage:'id8m:map',carTV:true} });
+    const e = f.eng, raw = Buffer.alloc(1920*720*4), bc = () => e._bcPress(100,'BC');
+    let receive, calls = 0;
+    e.tv.grab = cb => { receive = cb; calls++; };
+    try {
+        await f.live();
+        assert.ok(!e._tvAllowed());
+        f.sig.feed(f.sig.I.CARPLAY,'onScreenChange',{screenOwner:'PROJECTED'});
+        assert.ok(e._tvAllowed());
+        bc();
+        await f.run(500);
+        assert.strictEqual(calls,1);
+        assert.ok(!f.mock.hosted);
+        receive(null,raw);
+        await f.run(500);
+        const video = f.mock.layers.get(e.tv.session.ref), v = video.opts;
+        assert.deepStrictEqual([v.x,v.y,v.w,v.h,v.vw,v.vh,v.fps],[44,104,824,480,384,224,30]);
+        assert.strictEqual(video.frames,1);
+        assert.ok(f.window() && f.u('bg','u_cut')[3] > 0);
+        assert.strictEqual(video.bytes[384*224],128);
+        f.sig.gear('D');
+        receive(null,raw);
+        await f.run(500);
+        assert.strictEqual(video.frames,1);
+        assert.strictEqual(e.tv.session,null);
+        f.sig.gear('P');
+        await f.run(2000,f.src.frame);
+        assert.ok(f.window() && !e.tv.session);
+        bc(); e._tick(); const late = receive;
+        bc(); late(null,raw);
+        assert.ok(!e.tv.session && f.settings.get('bcPage').includes('id8m:trip'));
+    } finally { await f.done(); }
+});
+
+test('CarTV: stop on lost projection, stale speed, sleep, motion or a failed capture', async () => {
+    const f = await setup({settings:{manualMode:'ID8M',bcPage:'id8m:map',carTV:true}});
+    try {
+        await f.show();
+        const e = f.eng, front = x => f.sig.feed(f.sig.I.CARPLAY,'onScreenChange',x);
+        e.tv.grab = () => null;
+        for (const stop of [()=>front(1),()=>{ f.clock.t+=2300; },()=>f.sig.speed(1),
+            ()=>f.sig.feed(f.sig.I.V2,'statusCarSpeed2',{}),()=>f.settings.set('carTV',false)]) {
+            front(0); f.sig.speed(0);
+            e._bcPress(100,'BC'); assert.ok(e.tv.session);
+            stop(); e._tick();
+            assert.strictEqual(e.tv.session,null);
+        }
+        f.settings.set('carTV',true);
+        e.tv.grab = cb => cb(new Error('no capture'));
+        e._bcPress(100,'BC'); e._tick();
+        assert.ok(!e.tv.session && e.state === 'on');
+        e._bcPress(100,'BC');
+        f.sig.condition(2);
+        assert.ok(!e.tv.session);
+    } finally { await f.done(); }
+});
+
+test('CarTV capture: single centre frame only, scratch removed, no resumption on capture denial', async () => {
+    const cp = require('child_process'), fs = require('fs'), save = cp.execFile;
+    const tv = new (require('../shared/nsk_cartv').CarTV)({info(){}}, Date.now);
+    let file, frames = 0, result, fail = false;
+    try {
+        cp.execFile = (bin, argv, opt, cb) => {
+            file = argv[4];
+            result = [bin, argv.slice(0,4), opt.shell, fs.statSync(require('path').dirname(file)).mode & 511];
+            if (fail) { setImmediate(() => cb(new Error('denied'))); return null; }
+            fs.writeFile(file, Buffer.alloc(1920*720*4,255), cb);
+            return null;
+        };
+        const cr = {video:()=>1, frame:(ref,px)=>{ frames++; return px[0] === 255; }, drop(){}};
+        tv.start(cr,[44,104,824,480]); tv.step(()=>true);
+        await H.waitFor(()=>frames === 1,2000,'one sample');
+        assert.deepStrictEqual(result,['winston-grabber',['-s','center','-n','1'],undefined,448]);
+        assert.ok(tv.session && !fs.existsSync(file));
+        tv.stop('BC');
+        fail = true;
+        tv.start(cr,[44,104,824,480]); tv.step(()=>true);
+        await H.waitFor(()=>!tv.session,2000,'capture off');
+        assert.strictEqual(frames,1);
+        assert.ok(!fs.existsSync(require('path').dirname(file)));
+    } finally { cp.execFile = save; tv.stop('test'); }
+});
+
 run('map.test.js').then((n) => process.exit(n ? 1 : 0));
