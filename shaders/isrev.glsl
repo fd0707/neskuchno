@@ -65,7 +65,7 @@ void main() {
         if (u_rh.w > 0.0) {
             vec2 cp = p - vec2(1676.0,320.0);
             float edge = max(sdBox(cp, vec2(92.0), 12.0), (251.0-u)*nk);
-            put(acc, texture2D(u_cover,cp/184.0+0.5).rgb, cov(edge));
+            put(acc, texture2D(u_cover,cp/184.0+0.5).rgb * (1.0 - 0.87 * sstep(-30.0,12.0,cp.y)), cov(edge));
         }
     } else {
     // the hairline
