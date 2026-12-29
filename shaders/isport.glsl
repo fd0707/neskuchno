@@ -9,6 +9,7 @@
 // isgauge's. Until 0.20.0 AMBER's road and POKER's car were drawn here (now horizon's and isgauge's).
 // Small and without a loop or a texture read, as cluster-render's author advises; every other look gives it a 1 px rectangle.
 uniform vec4 u_mp; // live map in the left widget only
+uniform sampler2D u_cover;
 uniform vec4 u_ia;   // the layer's alpha, -, the drive box's half width (0: none), its middle x
 uniform vec4 u_pa;   // the plate's left point x, y, its right point x, y
 uniform vec4 u_pb;   // the plate's top y, bottom y, its top left corner's x, its bottom left corner's x
@@ -73,6 +74,10 @@ void main() {
     if (u_mp.z > 0.0) {
         float edge = max(dA + 2.5, g1 + 5.0);
         acc *= 1.0 - cov(edge);
+    }
+    if (u_ia.y > 0.0) {
+        vec2 uv = (p - vec2(330.0, 210.0)) / 128.0;
+        if (max(abs(uv.x), abs(uv.y)) < 0.5) acc = texture2D(u_cover, uv + 0.5);
     }
     finish(acc * u_ia.x, u_t.y);
 }
