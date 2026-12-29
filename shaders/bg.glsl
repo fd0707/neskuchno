@@ -30,9 +30,6 @@ float ray(float m, float dy, float k, float y0, float y1, float w) {
     return cov(abs(m - k) * dy - w) * sstep(y0 - 6.0, y0 + 12.0, dy + 448.4) * sstep(y1 + 3.0, y1 - 9.0, dy + 448.4);
 }
 
-// 0.19.0, HORIZON's map window (rect r: x, y, w, h; w 0: none): how much of a layer stays at p: nothing inside it (corners of 14 px), all outside
-float outOf(vec4 r, vec2 p) { return 1.0 - cov(sdBox(p - r.xy - 0.5 * r.zw, 0.5 * r.zw, 14.0)) * step(1.0, r.z); }
-
 // M's icons beside its corner arcs (0.21.0; the mgauge layer's arcs; shared/nsk_model.js's MG.icon): the fuel's pump with an arrow to the filler's
 // side on the left, the coolant's thermometer over two waves on the right; o: from the left one's middle
 float corners(vec2 o) {
@@ -53,7 +50,7 @@ float corners(vec2 o) {
 
 void main() {
     vec2 p = u_box.xy + v_uv * u_box.zw;
-    vec4 acc = vec4(0.0);
+    float edge = 100.0;
     vec2 d = p - vec2(960.0, 330.0);
     vec3 c = mix(u_c0.rgb, u_c1.rgb, clamp(length(d) / 1150.0, 0.0, 1.0));
     c = mix(c, u_c2.rgb, u_c2.a * clamp(1.0 - length(d / vec2(520.0, 330.0)), 0.0, 1.0));
@@ -100,12 +97,11 @@ void main() {
         float y = p.y - u_left.y;
         float left = u_left.x + max(-y * u_left.z, y * u_left.w) - p.x;
         float right = p.x + (p.y - u_cut.x) * u_cut.w - u_cut.z;
-        float edge = max(max(left, right), max(u_cut.x - p.y, p.y - u_cut.y));
-        put(acc, c, 1.0 - cov(edge));
-    } else {
-        c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw + 2.0, 16.0)) - 1.0) * step(1.0, u_mp.z));      // its frame
-        put(acc, c, 1.0);
-        acc *= outOf(u_mp, p);
+        edge = max(max(left, right), max(u_cut.x - p.y, p.y - u_cut.y));
+    } else if (u_mp.z > 0.0) {
+        // HORIZON: the frame follows the same distance field, offset by two pixels.
+        edge = sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw, 14.0);
+        c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(edge - 2.0) - 1.0));
     }
-    finish(acc, sstep(0.0, 0.3, u_t.y));
+    finish(vec4(c, 1.0) * (1.0 - cov(edge)), sstep(0.0, 0.3, u_t.y));
 }
