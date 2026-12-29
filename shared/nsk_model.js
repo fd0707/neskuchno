@@ -732,7 +732,7 @@ const isTyreSlots = () => {
     // Four idle Jost tyre slots (the actual tyre page uses the M font).
     const all = [
         SLJ('tFL', 1512, 635, 148, 15, 'center', 'ink'),
-        SLJ('tFR', 1678, 635, 110, 15, 'center', 'ink'),
+        SLJ('tFR', 1694, 635, 206, 15, 'center', 'ink'),
         SLJ('tRL', 540, 618, 68, 17, 'right', 'ink'),
         SLJ('tRR', 632, 620, 104, 13, 'left', 'inkDim')
     ].concat(IS_RC.slots, [isWC('lbl1', IS_WC.title, 13 * IS_K, 'label', 300), isWC('val0', IS_WC.val, 44, 'ink'), isWC('ln2a', IS_WC.a, 21, 'ink'), isWC('ln2b', IS_WC.b, 21, 'inkDim')]);
@@ -778,7 +778,7 @@ function parsePages(text) {
 // the most glyphs each info text layer holds, the same in every look and page: a text layer keeps the count it was made with, whichever look
 // was shown at Show (before 0.9.4 a Show in M made now playing's lines 16 glyphs long in SPORT). 0.17.0: val0 24 and unit0 40 (were 16): the
 // route card's words (ID8's val0, M's unit0) and its street (ID8's unit0)
-const KEY_MAX = { lbl0: 24, val0: 24, unit0: 40, sub0: 40, lbl1: 24, tFL: 8, tFR: 8, tRL: 8, tRR: 8, lbl2: 24, ln2a: 64, ln2b: 64 };
+const KEY_MAX = { lbl0: 24, val0: 24, unit0: 40, sub0: 40, lbl1: 24, tFL: 8, tFR: 14, tRL: 8, tRR: 8, lbl2: 24, ln2a: 64, ln2b: 64 };
 /** A page of a widget: its base layout with these text layers moved (by key) and these cards, car, ring, hairline, rectangle. */
 const onPage = (base, o) => Object.assign({}, base, o, { slots: base.slots.map((sl) => (o.slots || []).filter((x) => x.key === sl.key)[0] || sl) });
 const NO_CARD = [0, 0, 0, 0];
@@ -882,7 +882,12 @@ const M_PAGES = {
 const IS_MAP = [44, 104, 824, 480];
 const IS_LEFT = [IS.L[0], IS.L[1], (IS.tl-IS.L[0])/(IS.L[1]-IS.top), (IS.bl-IS.L[0])/(IS.bot-IS.L[1])];
 const IS_PAGES = Object.assign({
-    map: onPage(INFO_LAYOUTS.isport, {}),
+    map: onPage(INFO_LAYOUTS.isport, { slots: [
+        isWC('lbl1', IS_WC.val, 22, 'ink', 384),
+        SLJ('val0',1676,336,166,16,'center','ink'),
+        SLJ('ln2a',1676,362,170,16,'center','ink'),
+        SLJ('ln2b',1676,391,170,14,'center','inkDim')
+    ] }),
     trip: INFO_LAYOUTS.isport,
     // 0.23.0: the consumption now over a bar as the power's, the average under it
     cons: onPage(INFO_LAYOUTS.isport, { slots: consPair('val0', 'ln2a', IS_WC.x, 290, 42).concat([isWC('ln2b', 384, 21, 'inkDim')]), use: [IS_WC.x - 110, 341, 220, 3, 11, 0, 0.77] }),
@@ -2541,12 +2546,26 @@ class NskModel {
             if (shown && settled) {
                 const oil = V.oilOk ? String(Math.round(i.oil)) : DASH;
                 t.tFL = (oil.length > 2 ? 'OIL' : 'OIL ') + oil + '°C';
-                t.tFR = (isNum(i.fuel) ? Math.round(i.fuel) : DASH) + ' L';
+                const km = isNum(i.range) && i.range >= 0 && i.range < 4095 ? Math.round(i.range) : DASH;
+                t.tFR = (isNum(i.fuel) ? Math.round(i.fuel) : DASH) + ' L · ' + km + ' km';
                 t.tRL = cNow ? cNow.v.toFixed(1) : DASH;
                 t.tRR = cNow ? cNow.unit.replace(/^l/, 'L') : '';
             }
             t.bstL = settled ? it(word || 'RPM x 1000') : '';
-            if (pi === 'map' && !this._mapOpen()) { t.lbl1 = 'NAVIGATION'; t.ln2a = 'Waiting for map'; }
+            if (pi === 'map') {
+                if (!this._mapOpen()) t.lbl1 = 'Waiting for map';
+                if (title && shown && settled) {
+                    if (!this.mapSong || this.mapSong.title!==title || this.mapSong.fit!==this.fit) {
+                        const slot = k => Object.assign({}, IS_PAGES.map.slots.find(sl=>sl.key===k), {max:KEY_MAX[k]});
+                        const lines = this.fit ? this.fit.lines(title,slot('val0'),slot('ln2a')) : [title,''];
+                        this.mapSong={title,fit:this.fit,lines};
+                    }
+                    const lines=this.mapSong.lines;
+                    t.val0=lines[1] ? lines[0] : '';
+                    t.ln2a=lines[1] || lines[0];
+                    t.ln2b=singer;
+                }
+            }
             else if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
             else if (pi === 'media') { t.lbl1 = i.mediaLabel || 'NOW PLAYING'; playing('id8m'); }
             else if (pi === 'cons') using('lbl1', 'val0', 'ln2a');
@@ -2682,14 +2701,14 @@ class NskModel {
                     a('Line', 86, 220, -2, 2); a('Lead', 69, 86, j ? -27 : -1.5, j ? 1.5 : 27);
                 }));
             }
-            IS_PW.bar.forEach((y, j) => add(['powerBar', 'torqueBar'][j], 'isrev', [isW(y + 3), y - 3.5, IS.hair[2], y + 3.5]));      // 0.14.0
+            if (!this.sportMap()) IS_PW.bar.forEach((y, j) => add(['powerBar', 'torqueBar'][j], 'isrev', [isW(y + 3), y - 3.5, IS.hair[2], y + 3.5]));      // 0.14.0
             const bh = isBoxHalf(IS_DRV_WIDEST) + 16.5 * IS.lean;
             add('plateFoot', 'isport', [IS.bl, IS.bot - 1, IS.br, IS.bot + 1]);      // 0.19.1: the plate's bottom edge: the sign stood on it
             add('drvBox', 'isport', [IS.box[0] - bh - 1, IS.box[1] - 17.5, IS.box[0] + bh + 1, IS.box[1] + 17.5]);
             add('revFoot', 'isrev', [IS.rev[0] - 20, IS.rev[1] - 1.2, IS.rev[0] + 200, IS.rev[1] + 16]);
             const xr = isX(IS.rev[2]) + 175;
             add('revTop', 'isrev', [xr - 370, IS.rev[2] - 5, xr, IS.rev[2] - 2]);
-            add('hairline', 'isrev', [IS.hair[1], IS.hair[0] - 1, IS.hair[2], IS.hair[0] + 1]);
+            if (!this.sportMap()) add('hairline', 'isrev', [IS.hair[1], IS.hair[0] - 1, IS.hair[2], IS.hair[0] + 1]);
             IS.gauge.forEach((g, j) => {
                 const ix = isGx(j, g[1] - 50) - 46, iy = g[1] - 50;      // the shader draws them 1.25 times their own size
                 add(['thermometer', 'fuelPump'][j], 'isgauge', j ? [ix - 14, iy - 15, ix + 14, iy + 15] : [ix - 20, iy - 20, ix + 20, iy + 26]);

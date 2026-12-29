@@ -99,7 +99,7 @@ const INSTANCES = { [PLAYER]: 'CarPlayMedia', [MEDIA]: 'HMI_CID', [GUIDANCE]: 'M
 // every second: a value nothing but the read refreshes came back at 2 s and a little, just past its own age limit (LIMITS), and blinked to a
 // dash at a steady speed; at a second one lost read is no dash either.
 const POLL_MS = { [VINFO]: 2000, [FES]: 2000, [VEHICLE]: 5000, [VEHICLE2]: 1000, [CDS]: 1000, [CDS2]: 1000, [TPMS]: 10000, [KOMBI]: 10000, [DDS]: 5000, [DDS2]: 5000,
-    [GUIDANCE]: 2000, [CARPLAY]: 2000 };       // 0.9.14: the route flags (a firmware may not send their changes)
+    [PLAYER]: 3000, [MEDIA]: 3000, [GUIDANCE]: 2000, [CARPLAY]: 2000 };       // 0.9.14: the route flags (a firmware may not send their changes)
 
 // age limits in ms: cyclic signals are short, slow ones long, state-like ones have none (0)
 const LIMITS = { rpm: 2000, speed: 2000, coolant: 60000, oil: 60000, stage: 0, gear: 0, driveMode: 0, dayNight: 0, boost: 6000, torque: 6000, gearbox: 120000,

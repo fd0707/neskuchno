@@ -60,7 +60,7 @@ class MapWindow {
     /** A new connection, or none: nothing is hosted and nothing is known (the service ends a host with its connection). */
     reset() {
         this.state = 'off';
-        this.panelLogged = false;
+        this.panelLogged = false; this.speedOverlay = false;
         this.hosting = '';            // the service's word on our host: live, waiting
         this.app = '';                // the source asked for
         this.seen = {};               // layer id -> { any, fresh, anyAt, freshAt, target }
@@ -106,8 +106,13 @@ class MapWindow {
         this.seen = seen;
         if (this.state === 'live') {
             const other = String(text).split('\n').filter(l => /^layer \d+ \w+ of (?!neskuchno )[^ ]+ on panel, [^:]+: shown/.test(l));
-            const layers = other.map(l=>l.split(':')[0].replace(/^layer [0-9]+ /,'').replace(' on panel, content ', ' '));
-            const summary = 'Kaynak ' + this.app + ' | ' + (Array.from(new Set(layers)).slice(0,5).join('; ') || 'ek katman yok');
+            const hud = other.some(l=>/ of carplay_speed_hud on panel,/.test(l));
+            // Raise only our live hosted map when the G23's exact duplicate layer
+            // is present and no unrelated panel overlay would be displaced.
+            this.speedOverlay = other.some(l=>/^layer [0-9]+ image of carplay_speed_hud on panel, overlay z 10: shown/.test(l)) &&
+                !other.some(l=>!/ of (?:neskuchno2|carplay_speed_hud) on panel,/.test(l) && l.includes('on panel, overlay '));
+            const layers = other.filter(l=>!(/ of (?:neskuchno2|carplay_speed_hud) on panel,/.test(l))).map(l=>l.split(':')[0].replace(/^layer [0-9]+ /,'').replace(' on panel, content ', ' '));
+            const summary = 'Kaynak ' + this.app + (this.speedOverlay ? ' | carplay_speed_hud: harita onde istendi' : hud ? ' | carplay_speed_hud: sira korunuyor' : ' | carplay_speed_hud yok') + ' | ' + (Array.from(new Set(layers)).slice(0,5).join('; ') || 'ek katman yok');
             if (summary !== this.panelLogged) {
                 this._say('panel layers: ' + summary);
                 this.panelLogged = summary;
@@ -139,7 +144,7 @@ class MapWindow {
 
     _end(why) {
         this.state = 'off';
-        this.panelLogged = false;
+        this.panelLogged = false; this.speedOverlay = false;
         this.hosting = '';
         this.stillMs = 0;
         this.why = why;
@@ -172,7 +177,7 @@ class MapWindow {
             if (!s) { if (!this.fails) this.why = 'no source'; return; }
             this.app = s.app;
             this.state = 'asking';
-            this.panelLogged = false;
+            this.panelLogged = false; this.speedOverlay = false;
             this.hosting = '';
             this.at = now;
             this.why = 'asking';

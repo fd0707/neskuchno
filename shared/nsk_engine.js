@@ -503,6 +503,7 @@ class NskEngine {
         // 0.19.0: the map goes back to its own target before our layers go (a hosted video is under them)
         try { if (cr && this.map.state !== 'off') cr.unhost('map'); } catch (e) { /* gone */ }
         this.map.reset();
+        this.mapRaised = false;
         this.cr = null;
         if (cr) {
             // layers first (an asset a layer samples cannot be dropped before it), then the assets; then the socket: the
@@ -863,7 +864,21 @@ class NskEngine {
     _stepMap() {
         const cr = this.cr, on = (this.model.sportMap() || this.settings.get('mapWindow') === true) && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
         this.map.step(on, this.sig.read().speed, on ? this.model.mapRect() : null);
-        this.model.mapWindow(on && this.map.open());
+        const live = on && this.map.open();
+        this.model.mapWindow(live);
+        // Hosting from layers: hosted video sits immediately below our lowest
+        // overlapping layer. Keep the relative order of all our effects and text.
+        // Never use exclusive, change alerts or control another client's layers.
+        const raise = live && this.model.sportMap() && this.map.speedOverlay;
+        if (raise !== !!this.mapRaised) {
+            const stack = (ref, index) => {
+                cr.set(ref, {klass:raise ? 'overlay' : 'content',z:(raise ? 11 : 1) + index});
+                this.messages++;
+            };
+            this.refs.forEach(stack);
+            this.texts.forEach((t,j)=>stack(t.ref,this.layers.length+j));
+            this.mapRaised = raise;
+        }
     }
 
     /** What the model is stepped with: the signals, the route card's turn (0.9.10) and the vehicle state (0.9.11: the last known one as a number,
@@ -895,6 +910,11 @@ class NskEngine {
             if (data) {
                 i.mediaLabel = data.label;
                 if (data.pixels) i.hasCover = this._uploadCover(data.pixels);
+            }
+            const result = i.hasCover ? 'gosterildi' : data && data.pixels ? 'panele aktarilamadi' : this.media.status;
+            if (result !== 'kapak okunuyor' && this.lastMediaResult !== result) {
+                this.lastMediaResult = result;
+                this.log.info('MEDYA | ' + result);
             }
         }
         // 0.16.2: how long ago the car sent the rpm and the speed (the bars run through the samples at their own times)
