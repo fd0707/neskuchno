@@ -733,8 +733,8 @@ const isTyreSlots = () => {
     const all = [
         SLJ('tFL', 1512, 635, 148, 15, 'center', 'ink'),
         SLJ('tFR', 1694, 635, 206, 15, 'center', 'ink'),
-        SLJ('tRL', 540, 618, 68, 17, 'right', 'ink'),
-        SLJ('tRR', 632, 620, 104, 13, 'left', 'inkDim')
+        SLJ('tRL', 509, 618, 172, 16, 'right', 'ink'),
+        SLJ('tRR', 712, 618, 198, 16, 'left', 'ink')
     ].concat(IS_RC.slots, [isWC('lbl1', IS_WC.title, 13 * IS_K, 'label', 300), isWC('val0', IS_WC.val, 44, 'ink'), isWC('ln2a', IS_WC.a, 21, 'ink'), isWC('ln2b', IS_WC.b, 21, 'inkDim')]);
     return INFO_LAYOUTS.bottom.slots.map((x) => Object.assign({}, all.filter((y) => y.key === x.key)[0], { max: x.max }));          // in the info block's own order, as every look
 };
@@ -778,7 +778,7 @@ function parsePages(text) {
 // the most glyphs each info text layer holds, the same in every look and page: a text layer keeps the count it was made with, whichever look
 // was shown at Show (before 0.9.4 a Show in M made now playing's lines 16 glyphs long in SPORT). 0.17.0: val0 24 and unit0 40 (were 16): the
 // route card's words (ID8's val0, M's unit0) and its street (ID8's unit0)
-const KEY_MAX = { lbl0: 24, val0: 24, unit0: 40, sub0: 40, lbl1: 24, tFL: 8, tFR: 14, tRL: 8, tRR: 8, lbl2: 24, ln2a: 64, ln2b: 64 };
+const KEY_MAX = { lbl0: 24, val0: 24, unit0: 40, sub0: 40, lbl1: 24, tFL: 8, tFR: 14, tRL: 16, tRR: 18, lbl2: 24, ln2a: 64, ln2b: 64 };
 /** A page of a widget: its base layout with these text layers moved (by key) and these cards, car, ring, hairline, rectangle. */
 const onPage = (base, o) => Object.assign({}, base, o, { slots: base.slots.map((sl) => (o.slots || []).filter((x) => x.key === sl.key)[0] || sl) });
 const NO_CARD = [0, 0, 0, 0];
@@ -2548,8 +2548,8 @@ class NskModel {
                 t.tFL = (oil.length > 2 ? 'OIL' : 'OIL ') + oil + '°C';
                 const km = isNum(i.range) && i.range >= 0 && i.range < 4095 ? Math.round(i.range) : DASH;
                 t.tFR = (isNum(i.fuel) ? Math.round(i.fuel) : DASH) + ' L · ' + km + ' km';
-                t.tRL = cNow ? cNow.v.toFixed(1) : DASH;
-                t.tRR = cNow ? cNow.unit.replace(/^l/, 'L') : '';
+                t.tRL = cNow ? cNow.v.toFixed(1) + ' ' + cNow.unit.replace(/^l/, 'L') : DASH;
+                t.tRR = isNum(i.cons) && i.cons >= 0 ? 'Ø ' + avgC + ' ' + coU.replace(/^l/, 'L') : 'Ø ' + DASH;
             }
             t.bstL = settled ? it(word || 'RPM x 1000') : '';
             if (pi === 'map') {

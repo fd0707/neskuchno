@@ -9,7 +9,7 @@
  *   - no NEW layer is made while BMW's vehicle state is 5 or lower (off / parked / living), 8 (drive readiness
  *     starting) or 12 (drive readiness ending), or is a state we don't know (15 "no value" among them: the last known
  *     one may be stale);
- *   - layers already up are dropped at 12 or 5 and lower, so cluster-render (and our client's replay after a
+ *   - except for an established parked session retained by nsk_engine at 12 or 5, layers already up are dropped at 12 or 5 and lower, so cluster-render (and our client's replay after a
  *     reconnect) has nothing to map again as the cluster goes; at 8 or an unknown state they stay;
  *   - when the state is back to normal (7 ignition on, 10 drive-ready) the layout is built again.
  * A car (or the bench) that never sends the state is not held back at all by this class (logged once); the Neskuchno engine decides what that means:
@@ -79,7 +79,7 @@ class VehicleState {
             if (k !== this.was) {
                 const before = this.was;
                 this.was = k;
-                this.log.info('vehicle state ' + this.text() + ': ' + (this.drop() ? 'layers dropped (the car is switching off)'
+                this.log.info('vehicle state ' + this.text() + ': ' + (this.drop() ? 'switch-off guard (no new layers)'
                     : this.hold() ? 'no new layer until the car is on' : 'layers allowed') + ' (was ' + before + ')');
                 this.onChange();
             }
@@ -99,7 +99,7 @@ class VehicleState {
     /** Has any VehicleCondition arrived (known or not)? */
     anySeen() { return this.known !== null; }
     text() { return this.known === false ? JSON.stringify(this.raw) + ' (not known)' : isNum(this.state) ? String(this.state) : 'not seen'; }
-    _key() { return this.drop() ? 'drop' : this.hold() ? 'hold' : 'free'; }
+    _key() { return this.drop() ? 'drop-' + this.state + '-' + this.known : this.hold() ? 'hold' : 'free'; }
     stop() { clearTimeout(this.timer); }
 }
 

@@ -466,7 +466,10 @@ class NskEngine {
         if (connectFail) A.last = now;
         // 0.17.1: the KOMBI went away under our layers, whenever, by an automatic Show or the user's: the setting turns off unless the car
         // switches off within the grace (the KOMBI goes dark with it; _autoNewDrive)
-        if (kombiLost && this.settings.get('autoShow') === true) {
+        if (kombiLost && this.vs.drop()) {
+            this.carWasOff = true;
+            this._autoNewDrive();
+        } else if (kombiLost && this.settings.get('autoShow') === true) {
             A.lostAt = now;
             A.lostWhy = reason;
             this.log.warn('automatic Show: the KOMBI went away under the layers; the setting turns off in ' + AUTO_LOST_GRACE_MS / 1000 + ' s unless the car is switching off');
@@ -537,7 +540,20 @@ class NskEngine {
         this.tk = newTicks();
     }
 
+    // Only retain an established session beyond the renderer's 10 s mapping guard.
+    // No wake-up, replay or new Show during switch-off. Recheck on every frame.
+    _parkedSession() {
+        if (this.state !== 'on' || !this.vs.known || (this.vs.state !== 12 && this.vs.state !== 5)
+            || this.settings.get('keepParked') !== true || this.now() - this.mappedAt < 11000) return false;
+        const i = this.sig.read();
+        return i.stage === 'P' && i.speed === 0;
+    }
+
     _vehicleChanged() {
+        if (this._parkedSession()) {
+            this.log.info('P: keeping existing cluster while display is available');
+            return;
+        }
         // the car switching off or drive readiness ending: drop what is up, stay off (no retry when it comes back; 0.17.0: an automatic Show,
         // when the setting asks for it, once the car is ready again)
         if (this.vs.drop() && (this.state === 'on' || this.state === 'connecting')) this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
@@ -657,6 +673,7 @@ class NskEngine {
         if (this._deadmanWanted()) this._armDeadman(true);
         else { this.deadman.user = true; this.log.info('the render-side deadman is off in the settings'); }
         this.state = 'on';
+        this.mappedAt = this.now();
         this.reason = 'Showing';
         this._autoOn();                 // 0.17.0: an automatic Show's layers are up: the guard watches it
         this.last = this.now();
@@ -862,7 +879,7 @@ class NskEngine {
      *  nothing of BMW's to give way to (our layers are see-through then: a map left under them would lie over BMW's pop-up). Both ways at once:
      *  the window closes in the frame the map goes. */
     _stepMap() {
-        const cr = this.cr, on = (this.model.sportMap() || this.settings.get('mapWindow') === true) && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
+        const cr = this.cr, on = (!this.vs.drop() || this.map.open()) && (this.model.sportMap() || this.settings.get('mapWindow') === true) && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
         this.map.step(on, this.sig.read().speed, on ? this.model.mapRect() : null);
         const live = on && this.map.open();
         this.model.mapWindow(live);
@@ -945,7 +962,7 @@ class NskEngine {
             const tk = this.tk;           // 0.16.2: the frames' own pace, for the smoothness line
             tk.n++;
             if (tk.n > 1) { tk.gapMax = Math.max(tk.gapMax, gap); if (gap > 50) tk.over50++; if (gap > 100) tk.over100++; }
-            if (this.vs.drop()) return this.failSafe('the car is switching off (vehicle state ' + this.vs.text() + ')');
+            if (this.vs.drop() && !this._parkedSession()) return this._vehicleChanged();
             this.model.giveWay(this._givingWay());
             this._stepMap();
             this._stepModel(dt);
