@@ -30,6 +30,8 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 29 2026 (0.23.8, local fork) ID8 SPORT trip average, parked retention and call/media popup setting. Bench only.
+
 Dec 29 2026 (0.23.7, local fork) ID8 SPORT map title and artist, CarPlay refresh, PNG, late artwork retries and overlay diagnostics. Bench only.
 
 Dec 29 2026 (0.23.5, local fork) ID8 SPORT CarPlay artwork, timing and map stacking diagnostics. Bench only.

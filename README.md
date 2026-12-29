@@ -1,4 +1,4 @@
-# Neskuchno BC Map • ID8 SPORT 0.23.7
+# Neskuchno BC Map • ID8 SPORT 0.23.8
 
 Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvlad/neskuchno/tree/4e6c97494b7126bfb656fe331454f7ebb0cac47c) temelinde hazırlandı. G23'te veya gerçek bir araçta doğrulanmadı. Aşağıdaki özgün proje belgeleri esas geliştiriciye aittir.
 
@@ -12,6 +12,12 @@ Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvl
 - ID8 SPORT seçin. Bilgi paneli ve BC tuşuyla geçiş açık olsun. Göster seçin. HORIZON harita anahtarı bu temayı etkilemez.
 - Kısa BC basışları lastikler → harita → yol bilgisayarı → medya → tüketim → lastikler sırasını izler. Seçim saklanır. Kaynak kesilirse Waiting for map görünür. BC ile sayfa değiştirilebilir.
 - BMW uyarıları, hız ve vites görünmüyorsa Gizle ile çıkın. Gerekirse harita yansıtmayı ve uygulamayı durdurun. Sürüşte denenmemiştir.
+
+## 0.23.8 • ID8 SPORT
+
+- Ayarlar içinde “Arama ve medya pencerelerinde BMW kadranına geç” seçeneğini kapatınca uygulama 0x201 ve 0x202 pencereleri için geri çekilmez. Arama dışında listeler de etkilenebilir. BMW ekranı kendisi devralırsa bu ayar engellemez. Sürüş asistanı ayrı çalışır.
+- “P’de motor durunca kadranı koru” açıkken en az 11 saniyedir çalışan kadran P ve sıfır hızda 12 ve 5 durumlarında korunur. Ekran hizmeti kaybolunca veya araç uykuya geçince bırakılır. Yeni oturum için otomatik açılış ayarı ayrıdır.
+- Anlık tüketimin sağında Ø ile BMW yol bilgisayarı ortalaması görünür. Veri yoksa çizgi çıkar.
 
 ## 0.23.7 • ID8 SPORT
 
@@ -46,7 +52,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.23.7, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.23.8, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
