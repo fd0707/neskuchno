@@ -254,10 +254,13 @@ test('ID8 SPORT: BC opens only the left plate, restores it on loss and gives up 
         assert.strictEqual(f.n('host'), 0);
         f.eng._bcPress(120, 'BC');
         await f.run(2500, src.frame);
-        const r = [168, 232, 476, 210], h = f.mock.opsOf('host')[0];
+        const r = [44, 104, 824, 480], h = f.mock.opsOf('host')[0];
         assert.deepStrictEqual([h.x,h.y,h.w,h.h], r);
         for (const l of ['bg','isport']) assert.deepStrictEqual(f.u(l,'u_mp'),r);
-        assert.strictEqual(f.text('ln2a'), '');
+        assert.deepStrictEqual([h.src_x,h.src_y,h.src_w,h.src_h],[152,0,824,480]);
+        assert.ok(f.u('bg','u_cut')[3] > 0);
+        assert.ok(f.text('mSpeed') && f.text('mUnit'));
+        for (const k of ['lbl1','val0','ln2a','ln2b']) assert.strictEqual(f.text(k), '');
         assert.strictEqual(f.u('isport','u_ic')[3],0);
         assert.ok(f.settings.get('bcPage').includes('id8m:map'));
         await f.run(4500);
