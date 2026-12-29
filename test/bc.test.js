@@ -238,7 +238,7 @@ test('ID8 SPORT (0.14.0): the widget in the plate: the tyres round the car (it s
     const T = [P('2.4'), P('2.4'), '—', P('2.5'), '24°C'], none = ['', '', '', '', ''];
     assert.deepStrictEqual([on(), tyres().slice(0, 5), tyres().slice(8), txt(m, ['val0', 'ln2a', 'ln2b'])], [[1, 1], T, ['OIL 98°C', ''], ['', '', '']], 'the tyres\' page first: the car, the pressures, their temperatures');
     turn(m);
-    assert.strictEqual(m.info().ln2a.text, 'Waiting for map');
+    assert.strictEqual(m.info().lbl1.text, 'Waiting for map');
     turn(m);
     assert.deepStrictEqual([on(), tyres().slice(0, 5)], [[0, 0], none], 'the car not on the trip\'s page');
     assert.deepStrictEqual(txt(m, ['lbl1', 'val0', 'ln2a', 'ln2b']), ['TRIP', '37 km', '1:04 h  ·  Ø 51 km/h', '']);

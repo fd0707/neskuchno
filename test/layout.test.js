@@ -67,7 +67,7 @@ const PAGE_WORST = {
     },
     id8m: {             // 0.14.0: the widget in the plate (the power and the torque: WORST_IS; 0.17.3: no range page); 0.20.0: the tyres round the car
         // the first page: each pressure with its unit after it (wr0..wr3), its temperature under its line
-        map: { lbl1: 'NAVIGATION', ln2a: 'Waiting for map' },
+        map: { lbl1: 'Waiting for map', val0: 'MMMMMMMM', ln2a: 'MMMMMMMM', ln2b: 'MMMMMMMMM' },
         keys: ['val0', 'lbl1', 'ln2a', 'ln2b', 'tFL', 'tFR', 'tRL', 'tRR', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV'],
         trip: { lbl1: 'TRIP', val0: '99999 km', ln2a: TRIP_LONG },
         cons: { lbl1: 'CONSUMPTION', val0: NOW, ln2a: NOW_UNIT, ln2b: NOW_AVG },
@@ -260,6 +260,7 @@ function problems(c) {
         }
         if (m.to.key === 'id8m' && (INFO_KEYS.indexOf(sl.key) >= 0 || M.WR_KEYS.indexOf(sl.key) >= 0 || /^m(Cool|Oil)/.test(sl.key))) {      // ID8 SPORT: the range, the power, the torque at their widest
             if (!WORST_IS[sl.key]) return;                                                                         // the other keys are empty here
+            if (pg === 'map') { assert.strictEqual(inf[sl.key].text, ''); return; }
             const bs = WORST_IS[sl.key].map((w) => textBox(sl, w));
             items.push({ id: 'text ' + sl.key, layer: 'text', box: bs.reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) });
             return;

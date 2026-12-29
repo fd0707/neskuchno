@@ -266,9 +266,13 @@ test('ID8 SPORT: BC opens only the left plate, restores it on loss and gives up 
         for (const k of ['lbl1','val0','ln2a','ln2b']) assert.strictEqual(f.text(k), '');
         assert.strictEqual(f.u('isport','u_ic')[3],0);
         assert.ok(f.settings.get('bcPage').includes('id8m:map'));
+        f.sig.media('Nefes','Derya Ulug');
+        await f.run(500,src.frame);
+        assert.strictEqual(f.text('ln2a'),'Nefes');
+        assert.strictEqual(f.text('ln2b'),'Derya Ulug');
         await f.run(4500);
         assert.ok(!f.window() && !f.mock.hosted);
-        assert.strictEqual(f.text('ln2a'),'Waiting for map');
+        assert.strictEqual(f.text('lbl1'),'Waiting for map');
         await f.run(14000,src.frame);
         assert.ok(f.window());
         f.eng._bcPress(120, 'BC');
@@ -310,6 +314,59 @@ test('CarPlay: local JPEG, matching title and clock on media only, clear stale c
         await f.run(500);
         assert.strictEqual(f.u('isport','u_ia')[1],0);
     } finally { await f.done(); }
+});
+
+test('CarPlay transitions: Turkish accents, multiple artists, delayed artwork and stale data', () => {
+    const m = new (require('../shared/nsk_media').Media)();
+    const row=(key,value)=>({key,value});
+    const meta=[row('TITLE','Nefes'),row('ARTIST','Derya Uluğ, Asil')];
+    const i={title:'NEFES',artist:'Derya Ulug & Asil'};
+    m.meta(meta); m.time={elapsed:1000,total:63000}; m.timeAt=50;
+    m.meta(meta.concat([row('COVER_FILE','/tmp/mediaramdisk_hu/covers/a.jpg')]));
+    m.pixels=Buffer.alloc(4);
+    assert.strictEqual(m.update(i,100,false).label,'0:01 / 1:03');
+    assert.ok(m.update({title:'Nefes',artist:'Derya Uluğ'},101,false).pixels);
+    assert.strictEqual(m.update({title:'Nefes',artist:'Other'},102,false),null);
+    assert.strictEqual(m.update({title:'Other',artist:'Asil'},103,false),null);
+    m.meta([row('TITLE','Other'),row('ARTIST','Asil')]);
+    assert.strictEqual(m.pixels,null);
+    assert.strictEqual(m.time,null);
+});
+
+test('PNG covers use bounded RGBA decoding and reject broken files',async ()=>{
+    const media=require('../shared/nsk_media');
+    const decode=b=>new Promise(done=>media.decodeArt(b,done));
+    const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAYCAIAAAAUMWhjAAAAJklEQVR4nGNkYPjPQEvARFPTRy0YtWDUglELRi0YtWDUglELqAYA78oBL0tqEugAAAAASUVORK5CYII=','base64');
+    const pixels=await decode(bytes);
+    assert.strictEqual(pixels.length,media.ART_SIZE*media.ART_SIZE*4);
+    assert.deepStrictEqual(Array.from(pixels.slice(0,4)),[0,0,255,255]);
+    assert.strictEqual(await decode(bytes.slice(0,48)),null);
+});
+
+test('Only lift the live hosted ID8 map for the exact duplicate speed overlay, restore on exit',async ()=>{
+    const f=await setup({settings:{manualMode:'ID8M',bcPage:'id8m:map'}});
+    try {
+        const src=f.mock.mapSource();
+        await f.show();
+        const hud='layer 485 image of carplay_speed_hud on panel, overlay z 10: shown';
+        f.mock.slotTable=hud;
+        await f.run(3500,src.frame);
+        const stack=()=>f.mock.opsOf('set').filter(o=>o.class);
+        assert.ok(f.window() && f.eng.mapRaised);
+        assert.strictEqual(stack()[0].z,11);
+        assert.ok(stack().every(o=>o.class==='overlay' && !o.exclusive && o.ref!==485));
+        assert.ok(f.text('mSpeed') && f.text('mUnit'));
+        f.mock.slotTable=hud+'\nlayer 499 image of assist on panel, overlay z 7: shown';
+        await f.run(1100,src.frame);
+        assert.strictEqual(f.eng.mapRaised,false);
+        f.mock.slotTable=hud;
+        await f.run(1100,src.frame);
+        assert.ok(f.eng.mapRaised);
+        f.eng._bcPress(100,'BC');
+        await f.run(500,src.frame);
+        assert.ok(!f.window() && !f.eng.mapRaised);
+        assert.strictEqual(stack().slice(-1)[0].class,'content');
+    } finally {await f.done();}
 });
 
 run('map.test.js').then((n) => process.exit(n ? 1 : 0));
