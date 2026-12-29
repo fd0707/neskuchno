@@ -20,6 +20,8 @@ uniform vec4 u_c1;   // floor colour at the edge (rgb), vignette strength
 uniform vec4 u_c2;   // accent (rgb), glow strength
 uniform vec4 u_c3;   // ambient (rgb), rim light strength
 uniform vec4 u_w;    // start-up scan: x px, strength, grain visibility; M's icons beside its corner arcs (0.21.0; 0: none)
+uniform vec4 u_left; // SPORT tip xy, upper and lower dx/dy magnitudes
+uniform vec4 u_cut;  // SPORT top, foot, divider x and lean; zero when closed
 uniform vec4 u_mp;   // 0.19.0: HORIZON's map window (x, y, w, h; w 0: none): see-through, the phone's map is drawn under this layer
 uniform vec4 u_mw;   // M's wings' alpha, M's road's alpha, HORIZON's sky's alpha (0.15.0), POKER's (0.16.0; 0.18.0 its horizon and road)
 
@@ -93,8 +95,17 @@ void main() {
         t += vec3(0.55, 0.56, 0.6) * cov(abs(x / dy - 0.69) * dy - 0.9) * sstep(548.0, 600.0, p.y);
         c = mix(c, t, u_mw.w);
     }
-    c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw + 2.0, 16.0)) - 1.0) * step(1.0, u_mp.z));      // its frame
-    put(acc, c, 1.0);
-    acc *= outOf(u_mp, p);
+    if (u_cut.w > 0.0) {
+        // No rectangular frame or leak beyond the tip. Leave the thin glass rim to isport.
+        float y = p.y - u_left.y;
+        float left = u_left.x + max(-y * u_left.z, y * u_left.w) - p.x;
+        float right = p.x + (p.y - u_cut.x) * u_cut.w - u_cut.z;
+        float edge = max(max(left, right), max(u_cut.x - p.y, p.y - u_cut.y));
+        put(acc, c, 1.0 - cov(edge));
+    } else {
+        c = mix(c, vec3(0.17, 0.27, 0.42), cov(abs(sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw + 2.0, 16.0)) - 1.0) * step(1.0, u_mp.z));      // its frame
+        put(acc, c, 1.0);
+        acc *= outOf(u_mp, p);
+    }
     finish(acc, sstep(0.0, 0.3, u_t.y));
 }

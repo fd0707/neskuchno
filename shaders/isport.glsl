@@ -71,7 +71,7 @@ void main() {
     put(acc, vec3(0.05, 0.06, 0.08), cov(bx) * sstep(16.0, -16.0, d.y) * step(1.0, u_ia.z));
     put(acc, u_c0.rgb * mix(0.95, 0.6, sstep(-16.0, 16.0, d.y)), (cov(abs(bx) - 0.8) + exp(-abs(bx) / 3.0) * 0.2) * step(1.0, u_ia.z));
     if (u_mp.z > 0.0) {
-        float edge = sdBox(p - u_mp.xy - 0.5 * u_mp.zw, 0.5 * u_mp.zw, 14.0);
+        float edge = max(dA + 2.5, g1 + 5.0);
         acc *= 1.0 - cov(edge);
     }
     finish(acc * u_ia.x, u_t.y);
