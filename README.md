@@ -1,4 +1,4 @@
-# Neskuchno BC Map • ID8 SPORT 0.23.5
+# Neskuchno BC Map • ID8 SPORT 0.23.6
 
 Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvlad/neskuchno/tree/4e6c97494b7126bfb656fe331454f7ebb0cac47c) temelinde hazırlandı. G23'te veya gerçek bir araçta doğrulanmadı. Aşağıdaki özgün proje belgeleri esas geliştiriciye aittir.
 
@@ -13,13 +13,13 @@ Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvl
 - Kısa BC basışları lastikler → harita → yol bilgisayarı → medya → tüketim → lastikler sırasını izler. Seçim saklanır. Kaynak kesilirse Waiting for map görünür. BC ile sayfa değiştirilebilir.
 - BMW uyarıları, hız ve vites görünmüyorsa Gizle ile çıkın. Gerekirse harita yansıtmayı ve uygulamayı durdurun. Sürüşte denenmemiştir.
 
-## 0.23.5 • ID8 SPORT
+## 0.23.6 • ID8 SPORT
 
-BC ile medya sayfasına geçin. Şarkı ve sanatçının yanında BMW CarPlayMedia verisi eşleştiğinde süre, araç JPEG sağladığında kapak gösterilir. Kapak için internet sorgusu yapılmaz. Okunamayan veya çok büyük kapaklarda yazılı görünüm korunur.
+BC ile medya sayfasına geçin. Kapak sol paneli doldurur. Harita sayfasında güç ve tork yerine sağda kapak gösterilir. Yağ sıcaklığı, kalan yakıt ve anlık tüketim için alt bölümde araç uyarılarının üstünde yer ayrılmıştır. Şarkı ve sanatçının yanında BMW CarPlayMedia verisi eşleştiğinde süre, araç JPEG sağladığında kapak gösterilir. Kapak için internet sorgusu yapılmaz. Okunamayan veya çok büyük kapaklarda yazılı görünüm korunur.
 
 İsteğe bağlı olarak uygulamanın kendi veri klasöründeki `lyrics.json` dosyasından, P konumunda ve hız sıfırken zamanlı metin gösterilir. En fazla 64 KiB boyutunda bir liste kullanın. Her kayıtta `title`, `artist` ve `lines` bulunur. Satırlar `{"ms": 1000, "text": "Deneme"}` veya `[1, "Deneme"]` biçimindedir. İkinci biçimde süre saniyedir. Yalnızca kullanım hakkınız olan içerik ekleyin. Spotify veya Apple Music üzerinden otomatik söz indirme yoktur.
 
-Harita katmanı artık varsayılan z=0 içeriğinin üstünde çalışacak şekilde sıralanır. Harita geometrisi ve ana hız değişmedi. Araçta ikinci hız sürerse harita açıkken Log bölümündeki `map window: panel layers` satırını kontrol edin. Burada uygulama ve katman adları listelenir. Kaynak görüntünün içine çizilen yazılar bu değişiklikle silinmez.
+Harita üzerinde ikinci bir hız görürseniz araç park halindeyken BC ile haritayı açın. Birkaç saniye sonra Neskuchno içinde Günlük düğmesine bir kez basın. İlk ekrandaki `HARITA | Kaynak` satırı son görülen kaynağı ve ek katmanları listeler. Saatini de kontrol edin. Ham günlükte aynı kayıt `map window: panel layers:` ile başlar. Katman listesi görüntünün içine çizilen yazının kaynağını tek başına kanıtlamaz.
 
 ## Geliştirici notları
 
@@ -40,7 +40,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.23.5, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.23.6, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
