@@ -7,7 +7,7 @@ tested on the bench; whether the real cluster-render and the real KOMBI behave a
 
 ## Local fork exception for 0.23.9
 
-The following original rules describe the base app. The optional CarTV page additionally watches CarPlayManager.onScreenChange and invokes only winston-grabber for single frames in a private /dev/shm directory. It removes each frame after reading it. Abrupt termination can leave a temporary frame until shutdown. CarPlay content including notifications can appear in the cluster. Capture is off by default, requires explicit BC selection, projected screen, P and fresh zero speed. The upper bound is 30 fps. A renderer stall, capture failure or invalid gate must be tested parked before relying on this experimental mode.
+The following original rules describe the base app. The optional CarTV page additionally watches CarPlayManager.onScreenChange and invokes winston-grabber or, since 0.23.10, ivi-screenshot-control as a slower fallback for single frames in a private /dev/shm directory. It removes each frame after reading it. Abrupt termination can leave a temporary frame until shutdown. CarPlay content including notifications can appear in the cluster. Capture is off by default, requires explicit BC selection, projected screen, P and fresh zero speed. The upper bound is 30 fps. A renderer stall, capture failure or invalid gate must be tested parked before relying on this experimental mode.
 
 ## 1. What the app is and is not
 
