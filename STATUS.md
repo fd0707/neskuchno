@@ -30,6 +30,8 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 29 2026 (0.23.4, local fork) Turkish settings and menu fonts. No change to map or speed layers.
+
 Dec 29 2026 (0.23.3, local fork) Reuse map edge calculation to stay below 3000 tokens. Bench only.
 
 Dec 29 2026 (0.23.2, local fork) ID8 SPORT left polygon map. Bench only.
