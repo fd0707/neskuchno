@@ -210,6 +210,13 @@ class MockCluster extends EventEmitter {
                 if (this.autoShow) this.setLayerState(m.ref, 'shown');
                 return undefined;
             }
+            if (m.kind === 'video') {
+                if (!m.vw || !m.vh || m.x < 0 || m.y < 0 || m.x + m.w > 1920 || m.y + m.h > 720)
+                    return this._error(conn, m, 'invalid video dimensions');
+                this.layers.set(m.ref, { opts:m, state:'created', conn:conn.id, binds:{}, anims:{} });
+                if (this.autoShow) this.setLayerState(m.ref, 'shown');
+                return undefined;
+            }
             if (m.kind !== 'effect') return this._error(conn, m, 'the mock only takes effect and text layers');
             const mine = Array.from(this.layers.values()).filter((l) => l.conn === conn.id && l.state !== 'dropped').length;
             if (mine >= L.layers) return this._error(conn, m, 'too many layers');
@@ -303,6 +310,13 @@ class MockCluster extends EventEmitter {
         const ref = body.readUInt32LE(0);
         const nrect = body.readUInt16LE(12);
         const px = body.slice(14 + nrect * 8);
+        const video = this.layers.get(ref);
+        if (video && video.opts.kind === 'video') {
+            if (px.length !== video.opts.vw * video.opts.vh * 3 / 2) return this._error(conn, {ref, op:'frame'}, 'atlas size');
+            video.frames = (video.frames || 0) + 1;
+            video.bytes = Buffer.from(px);
+            return;
+        }
         const a = this.assets.get(ref);
         if (!a) { this.warnings.push('frame for unknown asset ' + ref); return; }
         if (nrect === 0 && px.length !== a.opts.w * a.opts.h * (a.opts.format === 'r8' ? 1 : 4)) { this.send({ ev: 'error', op: 'frame', ref: ref, reason: 'frame size' }, conn); return; }
