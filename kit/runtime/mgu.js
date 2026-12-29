@@ -122,7 +122,7 @@ class Settings {
         if (!s) return String(v);
         if (s.type === 'choice') { const o = (s.options || []).find((x) => x[0] === v); return o ? o[1] : String(v); }
         if (s.type === 'number') return (s.labels && s.labels[String(v)] !== undefined ? s.labels[String(v)] : String(v) + (s.unit ? ' ' + s.unit : '')) + (s.markDefault && v === s.default ? ' (default)' : '');
-        if (s.type === 'bool') return v ? 'On' : 'Off';
+        if (s.type === 'bool') return v ? 'Açık' : 'Kapalı';
         return String(v);
     }
     /** Advance a choice/number setting to its next value (wraps). */
