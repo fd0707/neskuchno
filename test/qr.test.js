@@ -164,6 +164,11 @@ test('the Log view: two codes a screen on the right, module by module as encoded
 const at = (s, msg, lvl) => '2026-12-07T' + s + '.123Z ' + (lvl || 'INFO') + ' ' + msg;
 const SLOTS = 'KOMBI slots shown: 0x101: 0x1000351 class 0 map 1, 0x111: 0x10003a0 class 2 map 1, 0x203: 0x10004f8 class 0 map 1, ' +
     '0x204: 0x1000208 class 1 map 2, 0x300: 0x1000222 class 0 map 1, 0x301: 0x1000223 class 0 map 1, 0x302: 0x1000224 class 0 map 1';
+test('Map source and active layers appear on the first log page', () => {
+    const k = LogQR.keyLines([at('12:34:56', 'map window: panel layers: Kaynak test | video of test z 0')].concat(KEYLOG));
+    const page = LogQR.keyRows(new Canvas(1600,520),k);
+    assert.ok(page.rows.some(r => r.text.includes('HARITA | Kaynak test')));
+});
 const KEYLOG = [
     at('18:31:00', 'log opened, version 0.9.9: health: on, mode M | turn box 0x105: 0x1000310 class 3 map 0 status 2'),
     at('18:30:56', 'CarPlay turn box (slots 0x103 / 0x105, content 0x1000310): 0x105: 0x1000310 class 3 map 0 status 2'),

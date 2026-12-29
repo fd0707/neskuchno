@@ -236,7 +236,7 @@ test('ID8 SPORT (0.14.0): the widget in the plate: the tyres round the car (it s
     const tyres = () => { const i = m.info(); return ['wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV', 'tFL', 'lbl1'].map((k) => i[k].text); };
     const P = (n) => M.sq(n) + ' ' + M.iu('bar');       // 0.20.0: each pressure with its unit after it, its temperature under its line (0.10.2: the unit in one label over the car)
     const T = [P('2.4'), P('2.4'), '—', P('2.5'), '24°C'], none = ['', '', '', '', ''];
-    assert.deepStrictEqual([on(), tyres().slice(0, 5), tyres().slice(8), txt(m, ['val0', 'ln2a', 'ln2b'])], [[1, 1], T, ['', ''], ['', '', '']], 'the tyres\' page first: the car, the pressures, their temperatures');
+    assert.deepStrictEqual([on(), tyres().slice(0, 5), tyres().slice(8), txt(m, ['val0', 'ln2a', 'ln2b'])], [[1, 1], T, ['OIL 98°C', ''], ['', '', '']], 'the tyres\' page first: the car, the pressures, their temperatures');
     turn(m);
     assert.strictEqual(m.info().ln2a.text, 'Waiting for map');
     turn(m);

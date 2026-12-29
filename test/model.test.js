@@ -683,6 +683,18 @@ test('the geometry tables stay out of the zones at their end states (centres of 
 const S = require('../shared/nsk_signals');
 const DEC = S.decode;
 
+test('ID8 SPORT bottom readings across BC pages, map artwork instead of power', () => {
+    for (const page of ['map','media','tyres','trip','cons']) {
+        const m = mk({ bcPage: 'id8m:'+page }, Object.assign({}, CAR, { hasCover:true, flow:8.7, fuel:24, speed:100 }));
+        const t = m.info();
+        assert.deepStrictEqual(['tFL','tFR','tRL','tRR'].map(k=>t[k].text),['OIL 98°C','24 L','8.7','L/100km']);
+        assert.strictEqual(m.uniforms('isport').u_ia[1], page==='media'?1:0);
+        assert.strictEqual(m.uniforms('isrev').u_rh[3], page==='map'?1:0);
+        assert.strictEqual(t.mCoolL.text==='', page==='map');
+        assert.ok(t.mSpeed.text && t.mUnit.text);
+    }
+});
+
 test('info block: consumption, tyres in the car\'s unit, the trip, now playing, each on its page; dashes for what is not valid; no range (0.17.3: BMW\'s strip shows it)', () => {
     const base = Object.assign({}, CAR, { driveMode: 1, range: 412.4, cons: 9.84, consUnit: 'l/100km', tyres: { FL: 2.4, FR: 2.35, RL: null, RR: 2.5 }, pUnit: 'bar',
         tripKm: 37, tripMin: 64, avgSpeed: 51.4, speedUnit: 'km/h', title: null, artist: null });
@@ -693,12 +705,12 @@ test('info block: consumption, tyres in the car\'s unit, the trip, now playing, 
     const tt = { driveMode: 4, tyreTemps: { FL: 24, FR: null, RL: 25, RR: 26 } };
     let inf = mk({ bcPage: 'id8m:trip' }, Object.assign({}, base, tt)).info();
     assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl0', 'unit0', 'sub0', 'lbl2', 'wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'bstV'].map((k) => inf[k].text),
-        ['', '', '', '', '', '', '', '', '', '', '', '', '', '']);
+        ['OIL 98°C', '— L', '—', '', '', '', '', '', '', '', '', '', '', '']);
     assert.deepStrictEqual(['val0', 'lbl1', 'ln2a', 'ln2b', 'mCoolL', 'mCoolV', 'mOilL', 'mOilV'].map((k) => inf[k].text),
         ['37 km', 'TRIP', '1:04 h  \u00b7  \u00d8 51 km/h', '', 'POWER \u00b7 hp', '\u2014', 'TORQUE \u00b7 Nm', '\u2014'], 'ID8 SPORT: the trip in the widget');
     inf = mk({}, Object.assign({}, base, tt)).info();
     const P = (n, u) => M.sq(n) + ' ' + M.iu(u);
-    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'val0', 'ln2a', 'ln2b'].map((k) => inf[k].text).join(''), '', 'ID8 SPORT, the tyres\' page: nothing else in the plate\'s left part');
+    assert.deepStrictEqual(['tFL', 'tFR', 'tRL', 'tRR', 'lbl1', 'lbl0', 'unit0', 'sub0', 'lbl2', 'val0', 'ln2a', 'ln2b'].map((k) => inf[k].text).join(''), 'OIL 98°C— L—', 'ID8 SPORT, the tyres\' page: nothing else in the plate\'s left part');
     assert.deepStrictEqual(['wr0', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'wr6', 'bstV'].map((k) => inf[k].text),
         [P('2.4', 'bar'), P('2.4', 'bar'), '\u2014', P('2.5', 'bar'), '24\u00b0C', '\u2014\u00b0C', '25\u00b0C', '26\u00b0C'], 'ID8 SPORT: the pressures and the temperatures');
     // in kPa the left ones start further left, clear of the leaders; in no unit the number alone

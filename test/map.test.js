@@ -284,7 +284,7 @@ test('CarPlay: local JPEG, matching title and clock on media only, clear stale c
     assert.strictEqual(media.metadata([row('COVER_FILE','/tmp/mediaramdisk_hu/covers/../a.jpg')]).file,'');
     assert.throws(()=>media.square(Buffer.from([0,1,2])));
     const pixels = media.square(Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAAgACADAREAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCoFFRoAAAAAAAAAAAAAAB//9k=','base64'));
-    assert.strictEqual(pixels.length,128*128*4);
+    assert.strictEqual(pixels.length,384*384*4);
     assert.ok(pixels[2]>pixels[0] && pixels[3]===255);
     const f=await setup({settings:{manualMode:'ID8M',bcPage:'id8m:media'}});
     try {
@@ -297,6 +297,7 @@ test('CarPlay: local JPEG, matching title and clock on media only, clear stale c
         assert.strictEqual(f.text('lbl1'),'1:12 / 2:03');
         assert.strictEqual(f.u('isport','u_ia')[1],1);
         assert.ok(f.eng.assetRefs.cover);
+        assert.strictEqual(f.mock.opsOf('bind').filter(o=>o.sampler==='u_cover' && o.asset===f.eng.assetRefs.cover).length,2);
         assert.ok(f.text('mSpeed') && f.text('mUnit'));
         f.eng.media.lines=[{ms:71000,text:'Test'}];
         assert.strictEqual(f.eng.media.update({title:'Test',artist:'Artist'},f.clock.t,true).label,'Test');
