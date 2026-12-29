@@ -1,4 +1,4 @@
-# Neskuchno BC Map • ID8 SPORT 0.23.1
+# Neskuchno BC Map • ID8 SPORT 0.23.2
 
 Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvlad/neskuchno/tree/4e6c97494b7126bfb656fe331454f7ebb0cac47c) temelinde hazırlandı. G23'te veya gerçek bir araçta doğrulanmadı. Aşağıdaki özgün proje belgeleri esas geliştiriciye aittir.
 
@@ -15,7 +15,7 @@ Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvl
 
 ## Geliştirici notları
 
-Harita hedefi 1088×480 oranıyla 476×210 piksele yerleştirilir. Sol üst köşe (168,232). Kadranın sol alttaki sürüş modu etiketinin metin kutusu merkez korunarak daraltıldı. Bu sayede sol kenarı panel dışına taşmıyor. Şematik harita sadece önizleme aracında kullanılır. Araç kodunda yoktur.
+ID8 SPORT haritası (44,104) konumundaki 824×480 alanın içinde sol panelin eğimli kenarlarını izler. Kaynak kırpmayı destekliyorsa 1088×480 görüntünün x=152’den başlayan bölümü 1:1 kullanılır. Kadran hızı vitesin altında çizer. Dış kaynak tarafından haritaya eklenmiş bir hız yazısı ayrıştırılmaz. Kadranın sol alttaki sürüş modu etiketinin metin kutusu merkez korunarak daraltıldı. Bu sayede sol kenarı panel dışına taşmıyor. Şematik harita sadece önizleme aracında kullanılır. Araç kodunda yoktur.
 
     node tools/pack_shaders.js
     node tools/make_preview.js
@@ -32,7 +32,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.23.1, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.23.2, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
