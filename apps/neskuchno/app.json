@@ -2,7 +2,7 @@
   "id": "neskuchno",
   "title": "Neskuchno BC Map",
   "description": "Neskuchno instrument cluster for the iDrive 7 panel (1920x720): M (an M car's: two boomerang rev counters, squared numerals, the fuel and the coolant in the corners, the oil and the boost on the left, a widget on the right: the trip, now playing, the current consumption or the tyres) by default and for the car's Sport and Sport+, ID8 Sport (a tiled plate with the car and a slanted rev bar) for Comfort, Individual, Eco Pro and Adaptive, and five more by hand: ID8 and Curve (curved-display chevrons), Amber (two dials in one glass outline over a night road), HORIZON (the rpm as dawn on a horizon), POKER (two dials ringed with poker chips); the car's own drive mode and the gearbox's sport program are shown on each, a predictive redline from oil temperature, a warm-up line (ready in about so many minutes, from the oil and, when the car sends it, the gearbox oil) and a turbo cool-down countdown in P, a shift cue, a start-up sweep, a widget on the right of each look, as BMW's own G05 cluster (the BC button on the left stalk turns its pages: the trip, now playing, the current consumption, the tyres), the next turn during a route in a place of its own in every look and the cruise control's set speed, the speed limit sign and the lane keeping as the car reports them; it gives way to BMW's pop-ups and to BMW's assisted driving view. Reads signals only; writes nothing to the car. Starts OFF; the Show button draws it (or, by a setting that is off by default, it shows by itself whenever the car is ready, and turns that setting off after a failure), Hide gives BMW's own cluster back at once; the app page shows a picture of each look, a tap chooses one; Log shows the app's log on the page.",
-  "version": "0.23.3",
+  "version": "0.23.4",
   "vendor": "custom",
   "loggingId": "NSK1",
   "autostart": true,
@@ -114,7 +114,9 @@
     },
     "de.bmw.infotainment.navigation.guiding.GuidanceEventList": {
       "_instances": "Main_Instance",
-      "_methods": ["queryContent"],
+      "_methods": [
+        "queryContent"
+      ],
       "_optional": "the route's next turn (a question only, the owner's OK of Dec 8 2026): without it no next-turn card shows"
     }
   },
@@ -126,23 +128,23 @@
       "buttons": [
         [
           "BTN_SHOW",
-          "Show"
+          "Göster"
         ],
         [
           "BTN_HIDE",
-          "Hide"
+          "Gizle"
         ],
         [
           "BTN_MODE",
-          "Mode"
+          "Mod"
         ],
         [
           "BTN_LOG",
-          "Log"
+          "Günlük"
         ],
         [
           "BTN_SETTINGS",
-          "All settings"
+          "Ayarlar"
         ]
       ]
     }
@@ -150,29 +152,29 @@
   "settings": [
     {
       "key": "autoShow",
-      "label": "Show by itself whenever the car is ready (no Show press after every start; a failure turns this off again)",
+      "label": "Araç hazır olunca otomatik aç (hata olursa kapanır)",
       "type": "bool",
       "default": false
     },
     {
       "key": "modeSource",
-      "label": "Mode follows",
+      "label": "Kadran seçimi",
       "type": "choice",
       "default": "auto",
       "options": [
         [
           "auto",
-          "The car's drive mode"
+          "Sürüş moduna göre"
         ],
         [
           "manual",
-          "My choice (a look picked on the app page)"
+          "Manuel (ben seçerim)"
         ]
       ]
     },
     {
       "key": "manualMode",
-      "label": "My look (used when Mode follows is My choice)",
+      "label": "Seçtiğim kadran (manuel mod)",
       "type": "choice",
       "default": "M",
       "options": [
@@ -182,7 +184,7 @@
         ],
         [
           "ID8",
-          "ID8 (curved display)"
+          "ID8 (kavisli ekran)"
         ],
         [
           "ID8M",
@@ -208,51 +210,51 @@
     },
     {
       "key": "design",
-      "label": "Design",
+      "label": "Tasarım",
       "type": "choice",
       "default": "neon",
       "options": [
         [
           "neon",
-          "Neon (glowing)"
+          "Neon (ışıltılı)"
         ],
         [
           "bold",
-          "Bold (easiest to read)"
+          "Kalın (kolay okunur)"
         ],
         [
           "classic",
-          "Classic (0.3.0)"
+          "Klasik (0.3.0)"
         ],
         [
           "apex",
-          "APEX (closest to the prototype)"
+          "APEX (ilk tasarıma yakın)"
         ]
       ]
     },
     {
       "key": "dayNight",
-      "label": "Day / night",
+      "label": "Gündüz ve gece",
       "type": "choice",
       "default": "auto",
       "options": [
         [
           "auto",
-          "Follow the car"
+          "Araca göre"
         ],
         [
           "day",
-          "Always day"
+          "Her zaman gündüz"
         ],
         [
           "night",
-          "Always night"
+          "Her zaman gece"
         ]
       ]
     },
     {
       "key": "brightness",
-      "label": "Brightness",
+      "label": "Parlaklık",
       "type": "number",
       "unit": "%",
       "default": 100,
@@ -268,9 +270,9 @@
     },
     {
       "key": "rpmMax",
-      "label": "Tachometer maximum",
+      "label": "Devir göstergesi üst sınırı",
       "type": "number",
-      "unit": "rpm",
+      "unit": "dev/dk",
       "default": 7000,
       "steps": [
         6000,
@@ -280,9 +282,9 @@
     },
     {
       "key": "ceiling",
-      "label": "Redline (advisory)",
+      "label": "Önerilen kırmızı bölge başlangıcı",
       "type": "number",
-      "unit": "rpm",
+      "unit": "dev/dk",
       "default": 6500,
       "steps": [
         5500,
@@ -293,57 +295,57 @@
     },
     {
       "key": "predictive",
-      "label": "Predictive redline (from oil temperature)",
+      "label": "Kırmızı bölgeyi yağ sıcaklığına göre ayarla",
       "type": "bool",
       "default": true
     },
     {
       "key": "warmup",
-      "label": "Warm-up and turbo cool-down line (under the LIMIT chip; a warm mark on the oil bar)",
+      "label": "Motor ısınma ve turbo soğuma bilgisini göster",
       "type": "bool",
       "default": true
     },
     {
       "key": "info",
-      "label": "Widgets, route card and map (off: the gauges only; from the next Show)",
+      "label": "Bilgi paneli, rota kartı ve harita (bir sonraki açılışta)",
       "type": "bool",
       "default": true
     },
     {
       "key": "bcButton",
-      "label": "BC pages (ID8 SPORT: tyres / CarPlay map / trip / music / consumption)",
+      "label": "BC tuşuyla geçiş (ID8 Sport) · Lastikler / Harita / Yol / Müzik / Tüketim",
       "type": "bool",
       "default": true
     },
     {
       "key": "route",
-      "label": "Route card: the next turn of CarPlay's or BMW's own route",
+      "label": "Rota kartında CarPlay veya BMW rotasının sonraki dönüşünü göster",
       "type": "bool",
       "default": true
     },
     {
       "key": "mapWindow",
-      "label": "HORIZON: the phone's map (experimental, only parked; needs CarPlay Map Mirror or Maps on cluster)",
+      "label": "HORIZON telefon haritası (deneysel, yalnızca parkta, harita kaynağı gerekir)",
       "type": "bool",
       "default": false
     },
     {
       "key": "giveWay",
-      "label": "Give way to BMW's pop-ups (the layers turn see-through while one shows)",
+      "label": "BMW uyarı pencerelerine öncelik ver",
       "type": "bool",
       "default": true
     },
     {
       "key": "assistView",
-      "label": "Give way to BMW's assisted driving view (cruise control, lane keeping: the layers turn see-through while BMW shows it)",
+      "label": "BMW sürüş asistanı görünümüne öncelik ver",
       "type": "bool",
       "default": true
     },
     {
       "key": "shiftBefore",
-      "label": "Shift cue before the redline (ID8 Sport)",
+      "label": "Vites uyarısı (ID8 Sport, kırmızı bölgeye kalan devir)",
       "type": "number",
-      "unit": "rpm",
+      "unit": "dev/dk",
       "default": 400,
       "steps": [
         0,
@@ -356,19 +358,19 @@
     },
     {
       "key": "replayStart",
-      "label": "Play the start-up sweep now (only when parked)",
+      "label": "Açılış animasyonunu oynat (yalnızca parkta)",
       "type": "bool",
       "default": false
     },
     {
       "key": "deadman",
-      "label": "Renderer deadman (fade out if Neskuchno hangs)",
+      "label": "Uygulama donarsa BMW kadranına dön",
       "type": "bool",
       "default": true
     },
     {
       "key": "requireVehicleState",
-      "label": "Wait for the car's vehicle state before Show",
+      "label": "Kadranı açmadan önce araç durum bilgisini bekle",
       "type": "bool",
       "default": true
     }
