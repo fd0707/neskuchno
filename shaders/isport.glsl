@@ -71,13 +71,11 @@ void main() {
     float bx = sdBox(d, vec2(u_ia.z, 16.5), 5.0);
     put(acc, vec3(0.05, 0.06, 0.08), cov(bx) * sstep(16.0, -16.0, d.y) * step(1.0, u_ia.z));
     put(acc, u_c0.rgb * mix(0.95, 0.6, sstep(-16.0, 16.0, d.y)), (cov(abs(bx) - 0.8) + exp(-abs(bx) / 3.0) * 0.2) * step(1.0, u_ia.z));
-    if (u_mp.z > 0.0) {
-        float edge = max(dA + 2.5, g1 + 5.0);
-        acc *= 1.0 - cov(edge);
-    }
-    if (u_ia.y > 0.0) {
-        vec2 uv = (p - vec2(330.0, 210.0)) / 128.0;
-        if (max(abs(uv.x), abs(uv.y)) < 0.5) acc = texture2D(u_cover, uv + 0.5);
+    float edge = max(dA + 2.5, g1 + 5.0);
+    if (u_mp.z > 0.0) acc *= 1.0 - cov(edge);
+    if (u_ia.y > 0.0 && edge < 0.0) {
+        vec2 uv = (p - vec2(456.0,344.0))/824.0 + 0.5;
+        acc = vec4(texture2D(u_cover,uv).rgb * (0.96 - 0.72 * sstep(206.0,390.0,p.y)), 1.0);
     }
     finish(acc * u_ia.x, u_t.y);
 }

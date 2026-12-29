@@ -12,7 +12,8 @@
 uniform vec4 u_ra;   // the layer's alpha, the rpm (fraction of the scale, -1: none), the (predicted) limit (fraction), the shift cue 0..1
 uniform vec4 u_rb;   // the bar's outer line: its x at the foot, the foot's y, the top's y; the lean (px right per px up)
 uniform vec4 u_rc;   // the scale: its 0's y, its top's y, its steps (thousands); the hairline's y
-uniform vec4 u_rh;   // the hairline's left and right x, -
+uniform sampler2D u_cover;
+uniform vec4 u_rh;   // hairline bounds, navigation page, matched cover
 uniform vec4 u_c0;   // ink (rgb), -
 uniform vec4 u_c1;   // red (rgb), -
 uniform vec4 u_pw;   // 0.14.0: the power's and the torque's shares (0..1, -1: none), their bars' middle y
@@ -59,11 +60,20 @@ void main() {
     put(acc, R, exp(-yf / 4.0) * 0.55 * fa + exp(-yt / 4.0) * 0.55 * ta);
     put(acc, mix(R, hot, fa * fa), cov(yf - 1.2) * fa);
     put(acc, mix(R, hot, exp(-abs(xr + 215.0) / 70.0)), cov(yt - 1.2) * ta);
+    // Leave room for the scale numerals on the sloping edge and lamps from x=1770.
+    if (u_rh.z > 0.0) {
+        if (u_rh.w > 0.0) {
+            vec2 cp = p - vec2(1676.0,320.0);
+            float edge = max(sdBox(cp, vec2(92.0), 12.0), (251.0-u)*nk);
+            put(acc, texture2D(u_cover,cp/184.0+0.5).rgb, cov(edge));
+        }
+    } else {
     // the hairline
     float hx = abs(p.x - 0.5 * (u_rh.x + u_rh.y)) / (0.5 * (u_rh.y - u_rh.x)), hy = abs(p.y - u_rc.w);
     put(acc, vec3(0.62, 0.74, 0.9), (cov(hy - 0.7) * 0.85 + exp(-hy / 3.0) * 0.12) * (1.0 - hx * hx) * step(hx, 1.0));
     // the bars: b the lower one (the torque's), w px right of the widget's edge, lit to the share of its length; er: px left of the hairline's right end
     float b = step((u_pw.z + u_pw.w) * 0.5, p.y), wu = u - 262.0, er = u_rh.y - p.x;
     put(acc, u_c0.rgb * max(0.13, step(wu, mix(u_pw.x, u_pw.y, b) * (er + wu))), cov(abs(p.y - mix(u_pw.z, u_pw.w, b)) - 3.0) * step(0.0, wu * er) * step(2.5, mod(wu, 11.0)));
+    }
     finish(acc * u_ra.x, u_t.y);
 }
