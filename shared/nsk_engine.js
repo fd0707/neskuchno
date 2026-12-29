@@ -141,6 +141,7 @@ class NskEngine {
         this.settings = ctx.settings;
         this.Client = d.Client || ClusterRender;
         this.now = d.now || monotonic;
+        this.tv = new (require('./nsk_cartv').CarTV)(this.log, this.now, d.grab);
         this.manual = !!d.manual;          // tests: no timer of the engine's own, the test drives _tick, _askStatus, _armDeadman, _autoTick and route.tick
         this.tickMs = d.tickMs || TICK_MS;
         this.connectTimeoutMs = d.connectTimeoutMs || CONNECT_TIMEOUT_MS;
@@ -297,11 +298,26 @@ class NskEngine {
 
     /** A short press of the BC button (0.9.4, shared/nsk_bc.js): the widget of the look shown turns to its next page, while Neskuchno shows and
      *  BMW's own view does not cover it. The page is kept in the settings (bcPage). Read only: the car is told nothing. */
+    // A transient extra stop after Map. Never save or resume a screen capture.
+    _tvAllowed() {
+        if (this.state !== 'on' || this.settings.get('carTV') !== true || this.settings.get('bcButton') === false ||
+            !this.infoOn || this.settings.get('info') === false || !this.model.sportMap() || !this.model.mapFits() ||
+            !this.vs.known || (this.vs.state !== 7 && this.vs.state !== 10) || this._givingWay()) return false;
+        return this.sig.videoParked();
+    }
+
     _bcPress(held, field) {
         const say = (m) => { if (this.bcLogs < 200) { this.bcLogs++; this.log.info('BC press (' + held + ' ms, ' + field + '): ' + m); } };
         if (this.settings.get('bcButton') === false) return say('the BC button is off in the settings');
         if (this.state !== 'on') return say('Neskuchno is not showing: nothing changes');
         if (this._givingWay()) return say('BMW\'s own view covers the panel: nothing changes');
+        if (this.tv.session) this.tv.stop('BC');
+        else if (this._tvAllowed()) {
+            this.tv.start(this.cr, this.model.mapRect());
+            return say('CarTV');
+        } else if (this.model.sportMap() && this.settings.get('carTV') === true) {
+            this.log.info('CarTV | Atlandı. P, sıfır hız ve CarPlay ön planda olmalı');
+        }
         const r = this.model.nextPage();
         if (!r) return say('this look shows no widget pages now (' + (this.infoOn ? 'mode ' + this.model.mode : 'no info block') + ')');
         say(r.group + ' page ' + (r.index + 1) + ' of ' + r.n + ': ' + r.name);
@@ -489,6 +505,7 @@ class NskEngine {
     }
 
     _teardown(state, reason) {
+        this.tv.stop('Kadran kapanıyor');
         const cr = this.cr;
         if (this.timer) clearInterval(this.timer);
         if (this.rearm) clearInterval(this.rearm);
@@ -550,6 +567,7 @@ class NskEngine {
     }
 
     _vehicleChanged() {
+        if (this.tv.session && !this._tvAllowed()) this.tv.stop('Araç durumu değişti');
         if (this._parkedSession()) {
             this.log.info('P: keeping existing cluster while display is available');
             return;
@@ -581,6 +599,7 @@ class NskEngine {
     _onRefused(cr, op, ref, reason, line) {
         if (this.cr !== cr) return;
         this.log.warn('cluster-render refused ' + op + (ref ? ' ref ' + ref : '') + ': ' + reason + (line ? ' (shader line ' + line + ')' : ''));
+        if (this.tv.session && ref && this.tv.session.ref === ref) return this.tv.stop('Video reddedildi ' + reason);
         if (op === 'animate') {            // the deadman is an extra: without it the app runs, and says so
             this._deadmanOff('cluster-render refused the animation (' + reason + ')');
             return;
@@ -592,6 +611,7 @@ class NskEngine {
 
     _onLayer(cr, ref, st, reason) {
         if (this.cr !== cr) return;
+        if (this.tv.session && this.tv.session.ref === ref && st === 'error') return this.tv.stop('Video hatası ' + reason);
         const name = this._nameOf(ref);
         if (this.layerState[ref] !== st) this.log.info('layer ' + (name || ref) + ' ' + st + (reason ? ': ' + reason : ''));
         this.layerState[ref] = st;
@@ -879,10 +899,11 @@ class NskEngine {
      *  nothing of BMW's to give way to (our layers are see-through then: a map left under them would lie over BMW's pop-up). Both ways at once:
      *  the window closes in the frame the map goes. */
     _stepMap() {
-        const cr = this.cr, on = (!this.vs.drop() || this.map.open()) && (this.model.sportMap() || this.settings.get('mapWindow') === true) && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
+        const cr = this.cr, on = !this.tv.session && (!this.vs.drop() || this.map.open()) && (this.model.sportMap() || this.settings.get('mapWindow') === true) && !!cr.hostLayers && this.infoOn && !this._givingWay() && this.model.mapFits();
         this.map.step(on, this.sig.read().speed, on ? this.model.mapRect() : null);
         const live = on && this.map.open();
-        this.model.mapWindow(live);
+        const tvLive = this.tv.session && this.tv.step(() => this._tvAllowed());
+        this.model.mapWindow(live || tvLive);
         // Hosting from layers: hosted video sits immediately below our lowest
         // overlapping layer. Keep the relative order of all our effects and text.
         // Never use exclusive, change alerts or control another client's layers.

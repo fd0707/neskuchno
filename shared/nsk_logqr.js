@@ -172,6 +172,7 @@ function drawScreen(cv, exp, n, cache) {
 // not show on 0.9.12, the owner, Dec 8 2026: which link of the chain broke), and what this unit lacks (the build leaves it out)
 const KEYS = [
     { name: 'fail-safe', re: /^FAIL-SAFE: (?!the car is switching off)/, pri: [0.3, 3.1], quiet: true },     // 0.19.1: why Neskuchno went off by itself (every drive's own end is no failure; quiet: no row while it never did)
+    { name: 'CarTV', re: /^CarTV [|]/, pri: [0.32], quiet: true },
     { name: 'MEDYA', re: /^MEDYA [|]/, pri: [0.35], quiet: true },
     { name: 'HARITA', re: /^map window: panel layers:/, pri: [0.4], quiet: true },
     { name: 'unit lacks', re: /^this unit has no /, pri: [0.5, 7] },                                          // 0.9.14: interfaces and fields the build left out

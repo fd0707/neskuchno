@@ -87,7 +87,7 @@ const WHITELIST = {
     [DDS2]: { functionalLibraryData: 'rs' },
     [LIGHT]: { IndicatorSteeringColumn: 's', IndicatorSteeringColumnComplete: 's' },     // 0.9.4: the BC button (its presses turn the widgets' pages)
     [GUIDANCE]: { guidanceState: 'rs', guidingProvider: 'rs' },     // 0.9.10: BMW's own navigation guides; 0.9.14: whose route it guides (CAR_PLAY ...)
-    [CARPLAY]: { projectedGuidanceActive: 'rs' },    // 0.9.10: CarPlay guides
+    [CARPLAY]: { projectedGuidanceActive: 'rs', onScreenChange: 's' },    // 0.9.10: CarPlay guides
     [MDRIVE]: { dataDisplayGearbox: 's' },            // 0.10.1: the gearbox programme the cluster shows (S / M)
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
@@ -122,7 +122,7 @@ const PROVIDER = { rpm: CDS, speed: VEHICLE2, coolant: CDS, oil: CDS, stage: VIN
     avgSpeed: KOMBI, speedUnit: KOMBI, tripKm: KOMBI, tripMin: KOMBI, title: MEDIA, artist: MEDIA,
     tyreTFL: TPMS, tyreTFR: TPMS, tyreTRL: TPMS, tyreTRR: TPMS, tUnit: VEHICLE,
     ccState: DDS, ccSpeed: DDS, ccKind: DDS, limitSign: DDS, laneW: DDS, laneL: DDS, laneR: DDS, cc2State: DDS2, cc2Speed: DDS2,
-    navCarPlay: CARPLAY, navBmw: GUIDANCE, navProvider: GUIDANCE, program: MDRIVE };
+    projected: CARPLAY, navCarPlay: CARPLAY, navBmw: GUIDANCE, navProvider: GUIDANCE, program: MDRIVE };
 
 // ---- decoding (raw SOME/IP values: the kit's binding hands over raw numbers and enum names or wire numbers)
 const raw = (v, f, o, invalid) => (isNum(v) && v !== invalid ? v * f + o : null);
@@ -379,7 +379,7 @@ class Signals {
         Object.keys(this.subs).forEach((iface) => {
             const res = this.subs[iface];
             if (!res) return;
-            if (res.available === false) { if (!this.away[iface]) this.away[iface] = t; return; }
+            if (res.available === false) { if (iface === CARPLAY) delete this.store.projected; if (!this.away[iface]) this.away[iface] = t; return; }
             const since = this.away[iface];
             if (!since) return;
             this.away[iface] = 0;
@@ -578,7 +578,10 @@ class Signals {
         };
         // 0.9.10: whether a route runs (nsk_route.js asks for its turns only then); the raw values in the log as they change (20 lines at most)
         const navLog = (name, v, got) => { const k = 'nav ' + name + ' ' + JSON.stringify(v); if (Object.keys(this.seenRaw).filter((x) => /^nav /.test(x)).length < 20) this._once(k, 'route flag ' + name + ': raw ' + String(JSON.stringify(v)).slice(0, 120) + ' -> ' + got); };
-        handlers[CARPLAY] = { projectedGuidanceActive: (v) => {
+        handlers[CARPLAY] = { onScreenChange: (v) => {
+            const owner = v && typeof v === 'object' ? v.screenOwner : v;
+            this._put('projected', owner === 'PROJECTED' || owner === 0 ? 1 : 0);
+        }, projectedGuidanceActive: (v) => {
             const x = yesNo(v);
             navLog('CarPlay guiding', v, x);
             if (x === 'yes' && !this.cpFlagSeen) { this.cpFlagSeen = true; this.log.info('route flag CarPlay guiding said yes: from now on it alone says a CarPlay route runs'); }
@@ -636,6 +639,13 @@ class Signals {
     providerUp(key) {
         const s = this.subs[PROVIDER[key]];
         return !s || s.available !== false;       // no answer about availability (older binding, bench) counts as up
+    }
+
+    videoParked() {
+        const speed = this.sig('speed'), gear = this.sig('stage'), front = this.sig('projected');
+        return speed.valid && speed.value === 0 && speed.age >= 0 && speed.age <= 2200 &&
+            this.store.speed.none === null && gear.valid && gear.value === 'P' && this.store.stage.none === null &&
+            front.valid && front.value === 1;
     }
 
     /** One signal: { value, valid, age } (age in ms, null if never seen). */
