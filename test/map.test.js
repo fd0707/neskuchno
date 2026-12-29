@@ -453,4 +453,51 @@ test('CarTV capture: single centre frame only, scratch removed, no resumption on
     } finally { cp.execFile = save; tv.stop('test'); }
 });
 
+test('CarTV exit 1: a single PNG fallback, correct red pixels, names both failures, respects access denial', async () => {
+    const cp = require('child_process'), fs = require('fs'), save = cp.execFile;
+    const lines = [], tv = new (require('../shared/nsk_cartv').CarTV)({info:t=>lines.push(t)}, Date.now);
+    const chunk = (name,b) => {
+        const out = Buffer.alloc(b.length+12);
+        out.writeUInt32BE(b.length,0); out.write(name,4); b.copy(out,8); return out;
+    };
+    const head = Buffer.alloc(13); head.writeUInt32BE(1920,0); head.writeUInt32BE(720,4); head[8]=8; head[9]=2;
+    const data = Buffer.alloc((1920*3+1)*720);
+    for(let y=0;y<720;y++) {
+        const k=y*(1920*3+1);
+        data[k]=y?2:1;
+        if(!y) data[k+1]=255;
+    }
+    const png = Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),chunk('IHDR',head),chunk('IDAT',require('zlib').deflateSync(data)),chunk('IEND',Buffer.alloc(0))]);
+    let calls = 0, output, deny = false, badPNG = false;
+    const cr = {video:()=>1, frame:(ref,px)=>{ output=px;return true; },drop(){}};
+    try {
+        cp.execFile = (bin,args,opt,cb) => {
+            calls++;
+            if (bin === 'winston-grabber') setImmediate(()=>cb(Object.assign(new Error('exit'),{code:1}),'',deny?'permission denied':'no display'));
+            else {
+                assert.strictEqual(bin,'ivi-screenshot-control');
+                assert.deepStrictEqual(args.slice(0,3),['--screenshot','center','-f']);
+                fs.writeFile(args[3],badPNG?Buffer.from('bad'):png,cb);
+            }
+            return null;
+        };
+        const start = async () => {
+            tv.start(cr,[44,104,824,480]); tv.step(()=>true);
+            await H.waitFor(()=>!tv.session || tv.session.png,2000,'raw result');
+            tv.step(()=>true);
+        };
+        await start();
+        await H.waitFor(()=>!!output,2500,'PNG pixels');
+        assert.strictEqual(output[0],77);
+        assert.strictEqual(output[384*224-1],77);
+        assert.strictEqual(calls,2);
+        tv.stop('BC');
+        badPNG=true; await start();
+        await H.waitFor(()=>!tv.session,2000,'invalid png');
+        assert.ok(/PNG.*RAW 1.*display/.test(lines[lines.length-1]));
+        deny=true; await start();
+        assert.ok(!tv.session && calls===5 && /erişim reddi/.test(lines[lines.length-1]));
+    } finally { cp.execFile = save; tv.stop('test'); }
+});
+
 run('map.test.js').then((n) => process.exit(n ? 1 : 0));
