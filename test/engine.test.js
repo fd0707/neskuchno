@@ -90,7 +90,7 @@ test('the automatic Show (0.17.0): off by default, nothing is drawn by itself, w
 });
 
 test('the automatic Show (0.17.0): with the setting, it shows once the car has been ready 3 s; again after the car was switched off and on; the user\'s Hide holds it off until then', async () => {
-    const f = await setup({ settings: { autoShow: true } });
+    const f = await setup({ settings: { autoShow: true, keepParked: false } });
     assert.ok(/Shows by itself when the car is ready/.test(f.eng.status()), f.eng.status());
     await autoTicks(f, 5);
     assert.strictEqual(f.eng.state, 'off', 'no vehicle state yet: nothing');
@@ -1211,6 +1211,36 @@ test('cluster-render\'s loss guard lines are logged as they change (a Log view k
     const k = keys.filter((x) => x.name === 'loss guard')[0];
     assert.ok(k && k.items.length >= 1, JSON.stringify(keys.map((x) => x.name)));
     await f.done();
+});
+
+test('P retains only established layers during drive end and living, never at vehicle sleep', async () => {
+    const f = await setup();  // retention enabled by default
+    await f.show();
+    f.clock.t += 12000;
+    const cr = f.eng.cr;
+    for (const state of [12, 5, 7, 10, 12]) {
+        f.sig.condition(state);
+        await f.step(2, 33);
+        assert.strictEqual(f.eng.state, 'on');
+        assert.strictEqual(f.eng.cr, cr);
+    }
+    f.sig.condition(2);
+    await f.step(1);
+    assert.strictEqual(f.eng.state, 'failed');
+    await f.done();
+});
+
+test('park retention ends on invalid park conditions or when switched off', async () => {
+    for (const enabled of [false, true]) {
+        const f = await setup({ settings: { keepParked: enabled } });
+        await f.show();
+        f.clock.t += 12000;
+        f.sig.condition(12);
+        if (enabled) f.sig.gear('D');
+        await f.step(1);
+        assert.strictEqual(f.eng.state, 'failed');
+        await f.done();
+    }
 });
 
 test('giving way can be turned off; a row of another slot or an unmapped pop-up row is no pop-up', async () => {

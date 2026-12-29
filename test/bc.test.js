@@ -207,7 +207,7 @@ test('M\'s pages in every look (0.23.0): the consumption now with its unit, its 
             assert.strictEqual((o.uniforms('route').u_ua || [0, 0, 0])[2] > 0, p === 'cons', mode + ' ' + p + ': the bar on its page only');
             if (!hz && p !== 'cons') assert.deepStrictEqual(o.rect('route'), [0, 0, 1, 1], mode + ' ' + p);
             const said = M.INFO_SLOTS.concat(M.WR_KEYS.map((key) => ({ key: key }))).filter((x) => /9\.8/.test(o.info()[x.key].text)).length;
-            assert.strictEqual(said, p === 'cons' ? 1 : 0, mode + ' ' + p + ': the average consumption once, on its page');
+            assert.strictEqual(said, Number(p === 'cons') + Number(mode === 'ID8M'), mode + ' ' + p + ': widget plus permanent ID8 Sport average');
         });
         const off = at(car, { info: false });
         assert.ok(off.rect('route')[2] === 1 && !off.uniforms('route').u_ua, mode + ': the info block off: no bar');
