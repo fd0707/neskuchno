@@ -12,7 +12,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
 | Pixel memory | **3.84 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 694.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
 | Largest shader source | 6281 bytes | 65 536 bytes per shader (cluster-render) |
-| Largest inlined token count | **2979** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
+| Largest inlined token count | **3152** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
 | Most texture reads in one shader | **8** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
 | Most uniform vectors in one shader | **20** declared | Neskuchno margin 20; cluster-render: 32 uniforms per layer |
 
@@ -22,12 +22,12 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 
 | z | Layer | Shader | Largest rectangle x,y,w,h | Share of the panel | Layer bytes (JS source) |
 |---|---|---|---|---|---|
-| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 5700 |
+| 0 | bg | bg | 0, 0, 1920, 652 | 91 % | 6085 |
 | 1 | mside | mside | 458, 80, 1004, 566 | 41 % | 4696 |
 | 2 | mgauge | mgauge | 0, 63, 1920, 589 | 82 % | 5161 |
 | 3 | hexa | hexa | 30, 56, 1860, 596 | 80 % | 4692 |
 | 4 | horizon | horizon | 0, 180, 1920, 472 | 66 % | 5039 |
-| 5 | isport | isport | 4, 98, 1316, 544 | 52 % | 4802 |
+| 5 | isport | isport | 4, 98, 1316, 544 | 52 % | 4770 |
 | 6 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4130 |
 | 7 | isgauge | isgauge | 820, 344, 1012, 270 | 20 % | 4400 |
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
@@ -45,12 +45,12 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 
 | Layer | Tokens | Texture reads | Uniform vectors (declared / packed) | Loop load at the largest rectangle | Status |
 |---|---|---|---|---|---|
-| bg | 2979 | 1 | 11 / 10 | 2698 | under every Neskuchno margin |
+| bg | 3152 | 1 | 13 / 12 | 2854 | under every Neskuchno margin |
 | mside | 2737 | 0 | 13 / 13 | 1125 | under every Neskuchno margin |
 | mgauge | 2726 | 0 | 11 / 11 | 2230 | under every Neskuchno margin |
 | hexa | 2688 | 0 | 17 / 17 | 2156 | under every Neskuchno margin |
 | horizon | 2849 | 0 | 9 / 9 | 1868 | under every Neskuchno margin |
-| isport | 2950 | 0 | 14 / 14 | 1528 | under every Neskuchno margin |
+| isport | 2897 | 0 | 14 / 14 | 1500 | under every Neskuchno margin |
 | isrev | 2584 | 0 | 10 / 10 | 714 | under every Neskuchno margin |
 | isgauge | 2506 | 0 | 9 / 9 | 495 | under every Neskuchno margin |
 | curve | 2803 | 0 | 11 / 11 | 2305 | under every Neskuchno margin |
