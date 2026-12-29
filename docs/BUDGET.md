@@ -12,7 +12,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
 | Pixel memory | **3.84 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 694.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
 | Largest shader source | 6281 bytes | 65 536 bytes per shader (cluster-render) |
-| Largest inlined token count | **2964** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
+| Largest inlined token count | **2981** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
 | Most texture reads in one shader | **8** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
 | Most uniform vectors in one shader | **20** declared | Neskuchno margin 20; cluster-render: 32 uniforms per layer |
 
@@ -27,8 +27,8 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 2 | mgauge | mgauge | 0, 63, 1920, 589 | 82 % | 5161 |
 | 3 | hexa | hexa | 30, 56, 1860, 596 | 80 % | 4692 |
 | 4 | horizon | horizon | 0, 180, 1920, 472 | 66 % | 5039 |
-| 5 | isport | isport | 4, 98, 1316, 544 | 52 % | 4960 |
-| 6 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4130 |
+| 5 | isport | isport | 4, 98, 1316, 544 | 52 % | 4969 |
+| 6 | isrev | isrev | 1140, 104, 700, 546 | 28 % | 4427 |
 | 7 | isgauge | isgauge | 820, 344, 1012, 270 | 20 % | 4400 |
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
 | 9 | info | info | 299, 146, 216, 380 | 6 % | 4616 |
@@ -50,8 +50,8 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | mgauge | 2726 | 0 | 11 / 11 | 2230 | under every Neskuchno margin |
 | hexa | 2688 | 0 | 17 / 17 | 2156 | under every Neskuchno margin |
 | horizon | 2849 | 0 | 9 / 9 | 1868 | under every Neskuchno margin |
-| isport | 2955 | 1 | 15 / 14 | 1530 | under every Neskuchno margin |
-| isrev | 2584 | 0 | 10 / 10 | 714 | under every Neskuchno margin |
+| isport | 2981 | 1 | 15 / 14 | 1544 | under every Neskuchno margin |
+| isrev | 2760 | 1 | 11 / 10 | 763 | under every Neskuchno margin |
 | isgauge | 2506 | 0 | 9 / 9 | 495 | under every Neskuchno margin |
 | curve | 2803 | 0 | 11 / 11 | 2305 | under every Neskuchno margin |
 | info | 2874 | 0 | 12 / 12 | 171 | under every Neskuchno margin |
@@ -85,7 +85,7 @@ Counted at the mock socket with a fake clock at the engine's real tick. A unifor
 | Steady cruise (nothing changes) | 0 | 0 |
 | Driving: rpm and speed change every tick | 118 | 7333 |
 | Worst case: rpm, speed and both temperatures change every tick | 290 | 16771 |
-| A mode change (about 1.1 s, one look's layers fade into the other's) | 125 | 8639 |
+| A mode change (about 1.1 s, one look's layers fade into the other's) | 127 | 8821 |
 | The first 3 s after Show (start-up animation) | 281 | 22332 |
 
 The deadman re-arms its animations every 2.5 s (64 small messages with the info block, 6 without).
