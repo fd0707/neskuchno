@@ -729,7 +729,13 @@ const IS_RC = { slots: [SLJ('lbl0', 868 + 160, 146, 320, 12, 'left', 'label'), S
 const isTyreSlots = () => {
     // 0.14.0: the widget in the plate: its title, its big line and two small ones; 0.17.0: lbl0, lbl2, unit0 and sub0 the route card's (IS_RC). 0.20.0:
     // the pressures and the temperatures are in the M font (IS_WR), the Jost tyre keys empty
-    const all = ['tFL', 'tFR', 'tRL', 'tRR'].map((key) => SLJ(key, 40, 180, 20, 10, 'left', 'ink')).concat(IS_RC.slots, [isWC('lbl1', IS_WC.title, 13 * IS_K, 'label', 300), isWC('val0', IS_WC.val, 44, 'ink'), isWC('ln2a', IS_WC.a, 21, 'ink'), isWC('ln2b', IS_WC.b, 21, 'inkDim')]);
+    // Four idle Jost tyre slots (the actual tyre page uses the M font).
+    const all = [
+        SLJ('tFL', 1512, 635, 148, 15, 'center', 'ink'),
+        SLJ('tFR', 1678, 635, 110, 15, 'center', 'ink'),
+        SLJ('tRL', 540, 618, 68, 17, 'right', 'ink'),
+        SLJ('tRR', 632, 620, 104, 13, 'left', 'inkDim')
+    ].concat(IS_RC.slots, [isWC('lbl1', IS_WC.title, 13 * IS_K, 'label', 300), isWC('val0', IS_WC.val, 44, 'ink'), isWC('ln2a', IS_WC.a, 21, 'ink'), isWC('ln2b', IS_WC.b, 21, 'inkDim')]);
     return INFO_LAYOUTS.bottom.slots.map((x) => Object.assign({}, all.filter((y) => y.key === x.key)[0], { max: x.max }));          // in the info block's own order, as every look
 };
 INFO_LAYOUTS.isport = {
@@ -881,7 +887,7 @@ const IS_PAGES = Object.assign({
     // 0.23.0: the consumption now over a bar as the power's, the average under it
     cons: onPage(INFO_LAYOUTS.isport, { slots: consPair('val0', 'ln2a', IS_WC.x, 290, 42).concat([isWC('ln2b', 384, 21, 'inkDim')]), use: [IS_WC.x - 110, 341, 220, 3, 11, 0, 0.77] }),
     tyres: onPage(INFO_LAYOUTS.isport, { rect: [IS.car[0] - 108, Math.round(IS.car[1]) - 188, 216, 380], dots: [IS.car[0], IS_WC.tdots] }),      // 0.20.0: the whole car (the info layer's), its shadow
-}, songPages(INFO_LAYOUTS.isport, 'id8m', isWC, [325, 30, 381, 21], [310, 348, 24, 398, 20], { slots: [isWC('lbl1', 448, 17, 'label', 340)] }));
+}, songPages(INFO_LAYOUTS.isport, 'id8m', isWC, [365, 30, 422, 21], [337, 375, 24, 426, 20], { slots: [isWC('lbl1', 468, 16, 'inkDim', 340)] }));
 INFO_LAYOUTS.isport = IS_PAGES.tyres;                     // the first page's (without pages too)
 // 0.10.0, CURVE's widget in the middle, as the picture: the song's cover (the curve layer's) with its title in amber and its singer under it, no
 // label; its other pages in the same place, each line centred: the trip, the tyres round the car (the range until 0.17.3), the route card
@@ -1816,7 +1822,7 @@ class NskModel {
                 u.u_ra = [own, V.rpmOk || sweep ? clamp(V.rpm / top, 0, 1) : -1, clamp(Math.min(V.redl.rpm, this.cfg.ceiling) / top, 0, 1), V.shift];     // the predicted limit (lower on cold oil); the cue: 0.8 from the shift point, the flash at the limit
                 u.u_rb = [IS.rev[0], IS.rev[1], IS.rev[2], IS.lean];
                 u.u_rc = [IS.scale[0], IS.scale[1], top / 1000, IS.hair[0]];
-                u.u_rh = [IS.hair[1], IS.hair[2], 0, 0];
+                u.u_rh = [IS.hair[1], IS.hair[2], this.sportMap() ? 1 : 0, this.sportMap() && this.in.hasCover ? 1 : 0];
                 // 0.14.0: the power's and the torque's bars: their shares of the most (in hundredths, live; -1: no value: the empty track), their middles' y
                 const sh = (v, top) => (isNum(v) ? Math.round(clamp(v / top, 0, 1) * 100) / 100 : -1);
                 u.u_pw = [sh(psOf(i.torque, i.rpm), IS_PW.hp), sh(i.torque, IS_PW.nm), IS_PW.bar[0], IS_PW.bar[1]];
@@ -2466,7 +2472,7 @@ class NskModel {
             t.mOilL = !shown ? '' : { media: 'NOW PLAYING', cons: 'CONSUMPTION', tyres: tyreLbl }[pg] || 'TRIP';
         }
         if (tk === 'id8m' || tk === 'curve') t.mCoolL = t.mCoolV = t.mOilL = t.mOilV = '';      // ID8 SPORT: the gauges' labels are scale keys; CURVE: none
-        if (tk === 'id8m') {                          // 0.14.0: ID8 SPORT's power (PS) and torque (Nm), whole, from 0 (none while the engine brakes); a dash without
+        if (tk === 'id8m' && !this.sportMap()) {      // 0.14.0: ID8 SPORT's power (PS) and torque (Nm), whole, from 0 (none while the engine brakes); a dash without
             // (or past 999, more than this engine gives either way: the torque's raw limit, 1500 Nm, times a high rpm could make one)
             const pw = this.pw, n = (v) => (isNum(v) && v < 999.5 ? sq(String(Math.max(0, Math.round(v)))) : DASH);
             t.mCoolL = 'POWER \u00b7 hp'; t.mCoolV = n(pw && pw.ps);
@@ -2532,6 +2538,13 @@ class NskModel {
                 t['wr' + j] = scaleOn && ty && shown ? sq(bars[j]) + (pu && bars[j] !== DASH ? ' ' + iu(pu) : '') : '';
                 t[IS_TT[j]] = scaleOn && ty && shown ? (isNum(v) ? String(Math.round(tF ? v * 9 / 5 + 32 : v)) : DASH) + deg : '';
             });
+            if (shown && settled) {
+                const oil = V.oilOk ? String(Math.round(i.oil)) : DASH;
+                t.tFL = (oil.length > 2 ? 'OIL' : 'OIL ') + oil + '°C';
+                t.tFR = (isNum(i.fuel) ? Math.round(i.fuel) : DASH) + ' L';
+                t.tRL = cNow ? cNow.v.toFixed(1) : DASH;
+                t.tRR = cNow ? cNow.unit.replace(/^l/, 'L') : '';
+            }
             t.bstL = settled ? it(word || 'RPM x 1000') : '';
             if (pi === 'map' && !this._mapOpen()) { t.lbl1 = 'NAVIGATION'; t.ln2a = 'Waiting for map'; }
             else if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }

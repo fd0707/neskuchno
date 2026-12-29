@@ -104,10 +104,14 @@ class MapWindow {
                 anyAt: same ? (v.any !== w.any ? now : w.anyAt) : -Infinity, freshAt: same ? (v.fresh !== w.fresh ? now : w.freshAt) : -Infinity };
         });
         this.seen = seen;
-        if (this.state === 'live' && !this.panelLogged) {
+        if (this.state === 'live') {
             const other = String(text).split('\n').filter(l => /^layer \d+ \w+ of (?!neskuchno )[^ ]+ on panel, [^:]+: shown/.test(l));
-            this._say('panel layers: ' + (other.slice(0,8).map(l=>l.split(':')[0]).join('; ') || 'none reported'));
-            this.panelLogged = true;
+            const layers = other.map(l=>l.split(':')[0].replace(/^layer [0-9]+ /,'').replace(' on panel, content ', ' '));
+            const summary = 'Kaynak ' + this.app + ' | ' + (Array.from(new Set(layers)).slice(0,5).join('; ') || 'ek katman yok');
+            if (summary !== this.panelLogged) {
+                this._say('panel layers: ' + summary);
+                this.panelLogged = summary;
+            }
         }
     }
 

@@ -37,6 +37,7 @@
  */
 const { ClusterRender, DEFAULT_PATH } = require('./cluster_render_client.js');
 const VehicleState = require('./vehicle_state');
+const { Media, ART_SIZE } = require('./nsk_media');
 const Signals = require('./nsk_signals');
 const { NskModel } = require('./nsk_model');
 const shaders = require('./nsk_shaders');
@@ -108,7 +109,7 @@ const LAYERS = [                       // draw order = z
     { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
     { name: 'horizon', shader: 'horizon', samplers: {}, text: true },    // 0.15.0: HORIZON's light, ticks and row (likewise; a part of WHITE RING's layer rings until 0.19.3, and its layer wring went with it); 0.20.0: AMBER's road
     { name: 'isport', shader: 'isport', samplers: { u_cover: 'grain' }, text: true },  // 0.9.0: ID8 SPORT's plate, the rings and the tyres' lines round its car, the drive box (likewise)
-    { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar, the power's and the torque's bars (Dec 6 2026; likewise)
+    { name: 'isrev', shader: 'isrev', samplers: { u_cover: 'grain' }, text: true },    // ID8 SPORT's rev bar, the power's and the torque's bars (Dec 6 2026; likewise)
     { name: 'isgauge', shader: 'isgauge', samplers: {}, text: true },    // 0.20.0: ID8 SPORT's gauges (isrev's until then); AMBER's and POKER's car (isport's until then)
     { name: 'curve', shader: 'curve', samplers: {}, text: true },    // 0.10.0: CURVE's chevrons, its lattice and the song's cover (likewise)
     { name: 'info', shader: 'info', samplers: {}, info: true },      // the info block's plates (0.3.0), only with its text layers; under the readings since 0.5.0 (M's left card holds the temperatures)
@@ -205,7 +206,7 @@ class NskEngine {
         this.wordWas = null;            // 0.9.11: the tachometer's word last logged
         this.wordLogs = 0;
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
-        this.media = new (require('./nsk_media').Media)(ctx.dataDir);
+        this.media = new Media(ctx.dataDir);
         this.sig = new Signals({ media: this.media, signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v, noCrc) => this.vs.feed(v, noCrc),
             onStalk: (f, v) => this.bc.feed(f, v) });
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
@@ -872,11 +873,13 @@ class NskEngine {
         if (!cr || at < 0 || !this.refs[at]) return false;
         if (pixels === this.uploadedCover) return true;
         try {
-            const ref = this.assetRefs.cover || cr.asset({target:'panel',format:'rgba8',w:128,h:128,sampling:'bilinear'});
+            const ref = this.assetRefs.cover || cr.asset({target:'panel',format:'rgba8',w:ART_SIZE,h:ART_SIZE,sampling:'bilinear'});
             if (!ref) return false;
             this.assetRefs.cover = ref;
             if (!cr.pixels(ref,null,pixels)) return false;
             cr.bind(this.refs[at],'u_cover',ref);
+            const rev = this.layers.findIndex(l => l.name === 'isrev');
+            if (rev >= 0) cr.bind(this.refs[rev],'u_cover',ref);
             this.uploadedCover = pixels;
             return true;
         } catch (_) { return false; }
@@ -887,7 +890,7 @@ class NskEngine {
         i.route = this.route.read();
         i.hasCover = false;
         i.mediaLabel = '';
-        if (this.state === 'on' && this.model.sportMedia()) {
+        if (this.state === 'on' && (this.model.sportMedia() || this.model.sportMap())) {
             const data = this.media.update(i,this.now(),this._standstill(i));
             if (data) {
                 i.mediaLabel = data.label;

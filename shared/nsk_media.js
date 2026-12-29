@@ -19,15 +19,19 @@ function clock(ms) {
     const s = Math.floor(ms/1000);
     return Math.floor(s/60) + ':' + ('0'+s%60).slice(-2);
 }
+const ART_SIZE = 384;
 function square(bytes) {
     const im = require('./nsk_jpeg')(bytes,{maxResolutionInMP:0.5,maxMemoryUsageInMB:16,tolerantDecoding:false});
     const w = im.width, h = im.height, side = Math.min(w,h);
     if (side < 16 || Math.max(w,h)>1024) throw Error('dimensions');
-    const out = Buffer.alloc(128*128*4);
-    for (let y=0;y<128;y++) for(let x=0;x<128;x++) {
-        const a = Math.floor((w-side)/2+(x+0.5)*side/128), b = Math.floor((h-side)/2+(y+0.5)*side/128);
-        const p = (a+b*w)*4;
-        im.data.copy(out,(x+y*128)*4,p,p+4);
+    const n = ART_SIZE, out = Buffer.alloc(n*n*4);
+    const src = new Uint32Array(im.data.buffer,im.data.byteOffset,w*h);
+    const dst = new Uint32Array(out.buffer,out.byteOffset,n*n);
+    const xs = new Uint32Array(n);
+    for (let x=0;x<n;x++) xs[x]=Math.floor((w-side)/2+(x+0.5)*side/n);
+    for (let y=0;y<n;y++) {
+        const row = w*Math.floor((h-side)/2+(y+0.5)*side/n);
+        for(let x=0;x<n;x++) dst[y*n+x]=src[row+xs[x]];
     }
     return out;
 }
@@ -86,4 +90,4 @@ class Media {
         return {pixels:this.pixels,label:label};
     }
 }
-module.exports={Media,metadata,square};
+module.exports={Media,metadata,square,ART_SIZE};
