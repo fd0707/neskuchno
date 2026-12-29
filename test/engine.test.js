@@ -294,6 +294,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.vehicle.TPMS': ['statusTyrePressure', 'statusTyreTemperature'],     // Dec 5 2026: the tyres' temperatures (M)
         'de.bmw.infotainment.KombiIF': ['statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusRangeTankStatus'],
         'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState': ['playerMetadata'],
+        'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer': ['currentItemMetadata', 'currentItemTime'],
         'de.bmw.infrastructure.analytics.BasicDataSet': ['basicDataSet'],              // 0.8.0: the gearbox oil (subscribed, never polled)
         'de.bmw.infotainment.displaydataserver.DisplayDataServer': ['functionalLibraryData'],      // 0.9.0: the cruise control, the speed limit sign
         'de.bmw.infotainment.displaydata.DisplayDataServer2': ['functionalLibraryData'],
@@ -302,7 +303,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState', 'guidingProvider'],  // 0.9.10: a route runs (BMW's navigation); 0.9.14: whose route
         'de.bmw.infotainment.misc.MDrive': ['dataDisplayGearbox'],                                 // 0.10.1: the cluster's gearbox programme (subscribed, never polled)
     });
-    const NAMED = { [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
+    const NAMED = { 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer': 'CarPlayMedia', [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
     f.sig.calls.forEach((c) => assert.strictEqual(c.inst, NAMED[c.iface] || '1', c.iface + ' instance'));
     assert.strictEqual(f.sig.queries.length, 0, 'no question asked without a route');
     // polled (a getter read, never a write): the speed and the engine values every second (0.19.1), the tyres and the trip computer 10 s

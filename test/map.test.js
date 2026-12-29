@@ -259,6 +259,9 @@ test('ID8 SPORT: BC opens only the left plate, restores it on loss and gives up 
         for (const l of ['bg','isport']) assert.deepStrictEqual(f.u(l,'u_mp'),r);
         assert.deepStrictEqual([h.src_x,h.src_y,h.src_w,h.src_h],[152,0,824,480]);
         assert.ok(f.u('bg','u_cut')[3] > 0);
+        assert.ok(f.mock.opsOf('layer').find(l=>l.ref===f.eng.refs[0]).z>0);
+        assert.ok(f.log.lines.some(line=>line.includes('panel layers:')));
+        assert.strictEqual(f.eng.texts.filter(t=>f.text(t.key)==='km/h' && t.key!=='mUnit').length,0);
         assert.ok(f.text('mSpeed') && f.text('mUnit'));
         for (const k of ['lbl1','val0','ln2a','ln2b']) assert.strictEqual(f.text(k), '');
         assert.strictEqual(f.u('isport','u_ic')[3],0);
@@ -274,4 +277,38 @@ test('ID8 SPORT: BC opens only the left plate, restores it on loss and gives up 
         assert.strictEqual(f.text('lbl1'), 'TRIP');
     } finally { await f.done(); }
 });
+test('CarPlay: local JPEG, matching title and clock on media only, clear stale cover', async () => {
+    const media = require('../shared/nsk_media');
+    const row = (key,stringValue) => ({key,value:{stringValue}});
+    const mp = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
+    assert.strictEqual(media.metadata([row('COVER_FILE','/tmp/mediaramdisk_hu/covers/../a.jpg')]).file,'');
+    assert.throws(()=>media.square(Buffer.from([0,1,2])));
+    const pixels = media.square(Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2wBDAQMDAwQDBAgEBAgQCwkLEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBD/wAARCAAgACADAREAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCoFFRoAAAAAAAAAAAAAAB//9k=','base64'));
+    assert.strictEqual(pixels.length,128*128*4);
+    assert.ok(pixels[2]>pixels[0] && pixels[3]===255);
+    const f=await setup({settings:{manualMode:'ID8M',bcPage:'id8m:media'}});
+    try {
+        await f.show();
+        f.sig.media('Test','Artist');
+        f.sig.feed(mp,'currentItemMetadata',[row('TITLE','Test'),row('ARTIST','Artist')]);
+        f.sig.feed(mp,'currentItemTime',{elapsed:72000,total:123000});
+        f.eng.media.pixels=pixels;
+        await f.run(500);
+        assert.strictEqual(f.text('lbl1'),'1:12 / 2:03');
+        assert.strictEqual(f.u('isport','u_ia')[1],1);
+        assert.ok(f.eng.assetRefs.cover);
+        assert.ok(f.text('mSpeed') && f.text('mUnit'));
+        f.eng.media.lines=[{ms:71000,text:'Test'}];
+        assert.strictEqual(f.eng.media.update({title:'Test',artist:'Artist'},f.clock.t,true).label,'Test');
+        assert.strictEqual(f.eng.media.update({title:'Test',artist:'Artist'},f.clock.t,false).label,'1:12 / 2:03');
+        f.sig.media('Other','Artist');
+        await f.run(500);
+        assert.strictEqual(f.u('isport','u_ia')[1],0);
+        assert.strictEqual(f.text('lbl1'),'NOW PLAYING');
+        f.eng._bcPress(120,'BC');
+        await f.run(500);
+        assert.strictEqual(f.u('isport','u_ia')[1],0);
+    } finally { await f.done(); }
+});
+
 run('map.test.js').then((n) => process.exit(n ? 1 : 0));
