@@ -60,6 +60,7 @@ class MapWindow {
     /** A new connection, or none: nothing is hosted and nothing is known (the service ends a host with its connection). */
     reset() {
         this.state = 'off';
+        this.panelLogged = false;
         this.hosting = '';            // the service's word on our host: live, waiting
         this.app = '';                // the source asked for
         this.seen = {};               // layer id -> { any, fresh, anyAt, freshAt, target }
@@ -103,6 +104,11 @@ class MapWindow {
                 anyAt: same ? (v.any !== w.any ? now : w.anyAt) : -Infinity, freshAt: same ? (v.fresh !== w.fresh ? now : w.freshAt) : -Infinity };
         });
         this.seen = seen;
+        if (this.state === 'live' && !this.panelLogged) {
+            const other = String(text).split('\n').filter(l => /^layer \d+ \w+ of (?!neskuchno )[^ ]+ on panel, [^:]+: shown/.test(l));
+            this._say('panel layers: ' + (other.slice(0,8).map(l=>l.split(':')[0]).join('; ') || 'none reported'));
+            this.panelLogged = true;
+        }
     }
 
     /** The source on `map` whose frames come, or null. Shown or not: under the panel its own target may be anything but stalled. */
@@ -129,6 +135,7 @@ class MapWindow {
 
     _end(why) {
         this.state = 'off';
+        this.panelLogged = false;
         this.hosting = '';
         this.stillMs = 0;
         this.why = why;
@@ -161,6 +168,7 @@ class MapWindow {
             if (!s) { if (!this.fails) this.why = 'no source'; return; }
             this.app = s.app;
             this.state = 'asking';
+            this.panelLogged = false;
             this.hosting = '';
             this.at = now;
             this.why = 'asking';

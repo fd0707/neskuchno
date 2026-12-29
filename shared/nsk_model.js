@@ -881,7 +881,7 @@ const IS_PAGES = Object.assign({
     // 0.23.0: the consumption now over a bar as the power's, the average under it
     cons: onPage(INFO_LAYOUTS.isport, { slots: consPair('val0', 'ln2a', IS_WC.x, 290, 42).concat([isWC('ln2b', 384, 21, 'inkDim')]), use: [IS_WC.x - 110, 341, 220, 3, 11, 0, 0.77] }),
     tyres: onPage(INFO_LAYOUTS.isport, { rect: [IS.car[0] - 108, Math.round(IS.car[1]) - 188, 216, 380], dots: [IS.car[0], IS_WC.tdots] }),      // 0.20.0: the whole car (the info layer's), its shadow
-}, songPages(INFO_LAYOUTS.isport, 'id8m', isWC, [300, 30, 350, 21], [290, 328, 24, 374, 20]));
+}, songPages(INFO_LAYOUTS.isport, 'id8m', isWC, [325, 30, 381, 21], [310, 348, 24, 398, 20], { slots: [isWC('lbl1', 448, 17, 'label', 340)] }));
 INFO_LAYOUTS.isport = IS_PAGES.tyres;                     // the first page's (without pages too)
 // 0.10.0, CURVE's widget in the middle, as the picture: the song's cover (the curve layer's) with its title in amber and its singer under it, no
 // label; its other pages in the same place, each line centred: the trip, the tyres round the car (the range until 0.17.3), the route card
@@ -1555,6 +1555,7 @@ class NskModel {
     /** 0.19.0, HORIZON's map window (shared/nsk_map.js decides): open, the left card gives its place to the phone's map, drawn under our layers. */
     mapWindow(on) { this.mapOn = !!on; }
     /** Whether the look shown now has a place for it: HORIZON, chosen and settled, its start-up over, its widgets on. */
+    sportMedia() { return this.to.key === 'id8m' && this._page('id8m') === 'media' && this._settled() && !this.startup.on; }
     sportMap() { return this.to.key === 'id8m' && this.chosenMode() === 'ID8M' && this._page('id8m') === 'map'; }
     mapRect() { return (this.sportMap() ? IS_MAP : HZ_MAP).slice(); }
     mapFits() {
@@ -1827,7 +1828,7 @@ class NskModel {
             } else {
                 const dl = this._drvLabel();
                 u.u_mp = this._mapOpen() && this.sportMap() ? this.mapRect() : [0, 0, 0, 0];
-                u.u_ia = [own, 0, dl ? isBoxHalf(dl) : 0, IS.box[0]];
+                u.u_ia = [own, this.sportMedia() && this.in.hasCover ? 1 : 0, dl ? isBoxHalf(dl) : 0, IS.box[0]];
                 u.u_pa = [IS.L[0], IS.L[1], IS.R[0], IS.R[1]];
                 u.u_pb = [IS.top, IS.bot, IS.tl, IS.bl];
                 u.u_pc = [IS.tr, IS.br, IS.g1, IS.g2];
@@ -2534,7 +2535,7 @@ class NskModel {
             t.bstL = settled ? it(word || 'RPM x 1000') : '';
             if (pi === 'map' && !this._mapOpen()) { t.lbl1 = 'NAVIGATION'; t.ln2a = 'Waiting for map'; }
             else if (pi === 'trip') { t.lbl1 = 'TRIP'; t.val0 = tripKm + ' km'; t.ln2a = tripTm + ' h  \u00b7  \u00d8 ' + avgS + ' ' + spU; }
-            else if (pi === 'media') { t.lbl1 = 'NOW PLAYING'; playing('id8m'); }
+            else if (pi === 'media') { t.lbl1 = i.mediaLabel || 'NOW PLAYING'; playing('id8m'); }
             else if (pi === 'cons') using('lbl1', 'val0', 'ln2a');
         }
         if (this.to.key === 'id8') t.bstL = word || '';     // 0.9.11: ID8 has no unit text: the word alone, under its gear

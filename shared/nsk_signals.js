@@ -38,6 +38,7 @@ const VCOND = 'de.bmw.infrastructure.VehicleCondition';
 // (cauliflowermossgrape/idrive7-apps live_data, car_vitals and redline; bimmer-lab/apps cluster_themes), written again here.
 const TPMS = 'de.bmw.infotainment.vehicle.TPMS';
 const KOMBI = 'de.bmw.infotainment.KombiIF';
+const PLAYER = 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer';
 const MEDIA = 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState';
 // 0.8.0, the warm-up line: the gearbox oil temperature from the car's analytics data set (cauliflowermossgrape/idrive7-apps warmup, MIT: some cars
 // send it there, some hold it at one number). Read only, like everything here; the gearbox unit itself is never asked.
@@ -79,6 +80,7 @@ const WHITELIST = {
     [VCOND]: { VehicleCondition: 's', vehicleConditionNoCrc: 's' },     // 0.18.1: the copy without a CRC (some cars send only it)
     [TPMS]: { statusTyrePressure: 'rs', statusTyreTemperature: 'rs' },     // Dec 5 2026: the tyres' temperatures (M's left wing)
     [KOMBI]: { statusRangeTankStatus: 'rs', statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs' },
+    [PLAYER]: { currentItemMetadata: 'rs', currentItemTime: 'rs' },
     [MEDIA]: { playerMetadata: 'rs' },
     [BDS]: { basicDataSet: 's' },                  // 0.8.0: the gearbox oil temperature (warm-up)
     [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
@@ -90,7 +92,7 @@ const WHITELIST = {
 };
 /** The instance an interface is watched on: '1' unless named here (the head unit names HmiMediaState's instances; asking for "1"
  *  makes BMW's installer refuse the whole app, bimmer-lab/apps issue #29). app.json "_instances" says the same. */
-const INSTANCES = { [MEDIA]: 'HMI_CID', [GUIDANCE]: 'Main_Instance', [CARPLAY]: 'CarPlayManagerInst1' };       // 0.9.10: the guidance's, CarPlay's
+const INSTANCES = { [PLAYER]: 'CarPlayMedia', [MEDIA]: 'HMI_CID', [GUIDANCE]: 'Main_Instance', [CARPLAY]: 'CarPlayManagerInst1' };       // 0.9.10: the guidance's, CarPlay's
 // fields re-read now and then (the same read as the initial one, a getter, never a write). The car sends a value only when it
 // changes, so a steady speed or temperature would otherwise go quiet; 0.3.0 polls the speed every 2 s and the engine values every
 // 5 s, as the other apps for this unit do (their notes: a parked or cruising car sends no speed samples). 0.19.1: the speed and the rpm
@@ -585,6 +587,10 @@ class Signals {
         handlers[GUIDANCE] = {
             guidanceState: (v) => { const x = guidingOf(v); navLog('BMW guidance', v, x); this._put('navBmw', x || 'none'); },
             guidingProvider: (v) => { const x = providerOf(v); navLog('guiding provider', v, x); this._put('navProvider', x || 'none'); },     // 0.9.14
+        };
+        handlers[PLAYER] = {
+            currentItemMetadata: v => { if (this.ctx.media) this.ctx.media.meta(v); },
+            currentItemTime: v => { if (this.ctx.media) { this.ctx.media.time=v; this.ctx.media.timeAt=this.now(); } }
         };
         handlers[MEDIA] = { playerMetadata: (v) => {
             const md = mediaOf(v);

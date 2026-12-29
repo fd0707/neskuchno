@@ -107,7 +107,7 @@ const LAYERS = [                       // draw order = z
     { name: 'mgauge', shader: 'mgauge', samplers: {}, text: true },  // M's corner arcs, the car and the bars (Dec 5 2026; only with text layers: their words are text)
     { name: 'hexa', shader: 'hexa', samplers: {}, text: true },      // 0.9.0: ID8 (only with text layers: its numerals and readings are text)
     { name: 'horizon', shader: 'horizon', samplers: {}, text: true },    // 0.15.0: HORIZON's light, ticks and row (likewise; a part of WHITE RING's layer rings until 0.19.3, and its layer wring went with it); 0.20.0: AMBER's road
-    { name: 'isport', shader: 'isport', samplers: {}, text: true },  // 0.9.0: ID8 SPORT's plate, the rings and the tyres' lines round its car, the drive box (likewise)
+    { name: 'isport', shader: 'isport', samplers: { u_cover: 'grain' }, text: true },  // 0.9.0: ID8 SPORT's plate, the rings and the tyres' lines round its car, the drive box (likewise)
     { name: 'isrev', shader: 'isrev', samplers: {}, text: true },    // ID8 SPORT's rev bar, the power's and the torque's bars (Dec 6 2026; likewise)
     { name: 'isgauge', shader: 'isgauge', samplers: {}, text: true },    // 0.20.0: ID8 SPORT's gauges (isrev's until then); AMBER's and POKER's car (isport's until then)
     { name: 'curve', shader: 'curve', samplers: {}, text: true },    // 0.10.0: CURVE's chevrons, its lattice and the song's cover (likewise)
@@ -169,6 +169,7 @@ class NskEngine {
         this.infoOn = false;
         this.textOn = false;
         this.assetRefs = {};
+        this.uploadedCover = null;
         this.layerState = {};
         this.sent = {};                 // layer name -> { uniform -> the numbers last sent }
         this.rects = {};                // layer name -> the rect last sent ([x, y, w, h])
@@ -204,7 +205,8 @@ class NskEngine {
         this.wordWas = null;            // 0.9.11: the tachometer's word last logged
         this.wordLogs = 0;
         this.bc = new BcButton({ log: this.log, now: this.now, onPress: (held, field) => this._bcPress(held, field) });
-        this.sig = new Signals({ signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v, noCrc) => this.vs.feed(v, noCrc),
+        this.media = new (require('./nsk_media').Media)(ctx.dataDir);
+        this.sig = new Signals({ media: this.media, signals: ctx.signals, log: this.log }, { now: this.now, limits: d.limits, onVehicleCondition: (v, noCrc) => this.vs.feed(v, noCrc),
             onStalk: (f, v) => this.bc.feed(f, v) });
         // 0.9.10: the route's turns are asked for only while a route runs, Neskuchno shows with its info block and the setting wants the card
         this.route = new Route({ signals: ctx.signals, log: this.log }, { now: this.now, routing: () => this.sig.routing(),
@@ -521,6 +523,7 @@ class NskEngine {
         this.infoOn = false;
         this.textOn = false;
         this.assetRefs = {};
+        this.uploadedCover = null;
         this.layerState = {};
         this.sent = {};
         this.rects = {};
@@ -622,7 +625,7 @@ class NskEngine {
         this.textOn = !!cr.texts;
         this.model.textLayers = this.textOn;      // without text layers M keeps the shaders' gear, speed and temperature rows
         this.layers = LAYERS.filter((L) => (!L.info || this.infoOn) && (!L.text || this.textOn));
-        if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 4 > MAX_ASSETS) throw new Error('budget');     // the atlas, the grain, the two fonts' atlases
+        if (this.layers.length + (this.textOn ? this.model.slots().length : 0) > MAX_LAYERS || 5 > MAX_ASSETS) throw new Error('budget');     // the atlas, the grain, the two fonts' atlases
         const a = cr.asset({ target: 'panel', format: 'r8', w: atlas.atlas.w, h: atlas.atlas.h, sampling: 'bilinear' });
         const g = cr.asset({ target: 'panel', format: 'r8', w: atlas.grain.w, h: atlas.grain.h, sampling: 'bilinear' });
         if (!a || !g) return this.failSafe('the assets were refused by the client');
@@ -637,7 +640,7 @@ class NskEngine {
         for (let i = 0; i < this.layers.length; i++) {
             const L = this.layers[i];
             const rect = this.model.rect(L.name);
-            const ref = cr.effect({ target: 'panel', klass: 'content', z: i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
+            const ref = cr.effect({ target: 'panel', klass: 'content', z: 1 + i, x: rect[0], y: rect[1], w: rect[2], h: rect[3], fs: shaders.layers[L.shader].fs });
             if (!ref) return this.failSafe('the ' + L.name + ' layer was refused by the client');
             this.refs.push(ref);
             Object.keys(L.samplers).forEach((s) => cr.bind(ref, s, this.assetRefs[L.samplers[s]]));
@@ -680,7 +683,7 @@ class NskEngine {
         this.texts = [];
         for (let i = 0; i < slots.length; i++) {
             const sl = slots[i], v = inf[sl.key] || { text: '', color: [0, 0, 0, 0] };
-            const ref = cr.text({ target: 'panel', klass: 'content', z: this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
+            const ref = cr.text({ target: 'panel', klass: 'content', z: 1 + this.layers.length + i, x: sl.x, y: sl.y, w: sl.w, h: sl.h, font: sl.font === 'm' ? this.fontRefM : this.fontRef,
                 max: sl.max, align: sl.align, spacing: sl.spacing, size: 0, color: v.color, text: v.text });
             if (!ref) { this.failSafe('the info block\'s ' + sl.key + ' text layer was refused by the client'); return false; }
             this.texts.push({ key: sl.key, ref: ref, text: v.text, color: v.color.slice(), rect: [sl.x, sl.y, sl.w, sl.h], align: sl.align, spacing: sl.spacing });
@@ -864,9 +867,33 @@ class NskEngine {
 
     /** What the model is stepped with: the signals, the route card's turn (0.9.10) and the vehicle state (0.9.11: the last known one as a number,
      *  null when the state is not known, for the tachometer's OFF / READY). */
+    _uploadCover(pixels) {
+        const cr = this.cr, at = this.layers.findIndex(l => l.name === 'isport');
+        if (!cr || at < 0 || !this.refs[at]) return false;
+        if (pixels === this.uploadedCover) return true;
+        try {
+            const ref = this.assetRefs.cover || cr.asset({target:'panel',format:'rgba8',w:128,h:128,sampling:'bilinear'});
+            if (!ref) return false;
+            this.assetRefs.cover = ref;
+            if (!cr.pixels(ref,null,pixels)) return false;
+            cr.bind(this.refs[at],'u_cover',ref);
+            this.uploadedCover = pixels;
+            return true;
+        } catch (_) { return false; }
+    }
+
     _input() {
         const i = this.sig.read(), vs = this.vs;
         i.route = this.route.read();
+        i.hasCover = false;
+        i.mediaLabel = '';
+        if (this.state === 'on' && this.model.sportMedia()) {
+            const data = this.media.update(i,this.now(),this._standstill(i));
+            if (data) {
+                i.mediaLabel = data.label;
+                if (data.pixels) i.hasCover = this._uploadCover(data.pixels);
+            }
+        }
         // 0.16.2: how long ago the car sent the rpm and the speed (the bars run through the samples at their own times)
         const ra = this.sig.sig('rpm').age, sa = this.sig.sig('speed').age;
         i.rpmAge = i.rpm === null ? null : ra;
