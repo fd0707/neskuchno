@@ -64,6 +64,11 @@ void main() {
     put(acc, u_rc.rgb, cov(dm * S) * (1.0 - cov((b - 0.06) * S)) * u_rc.w * u_ra.w);      // the dim parts, cut round the lit ones
     put(acc, u_rc.rgb, cov(b * S) * u_ra.w);
     // the bar: its track, and the part still to go in the accent
+    // Negative progress marks the three-column Sport map summary.
+    if (u_rb.w < 0.0) {
+        float dx = min(abs(p.x - 989.0), abs(p.x - 1095.0));
+        put(acc, u_rc.rgb, cov(dx - 0.8) * cov(abs(p.y - 177.0) - 21.0) * 0.55);
+    }
     vec2 bq = p - u_rb.xy;
     float on = step(1.0, u_rb.z), tr = sdBox(bq - vec2(0.5 * u_rb.z, 0.0), vec2(0.5 * u_rb.z, 1.5), 1.5);
     put(acc, vec3(1.0), cov(tr) * 0.16 * on);
