@@ -312,11 +312,11 @@ class NskEngine {
         if (this.state !== 'on') return say('Neskuchno is not showing: nothing changes');
         if (this._givingWay()) return say('BMW\'s own view covers the panel: nothing changes');
         if (this.tv.session) this.tv.stop('BC');
-        else if (this._tvAllowed()) {
+        else if (this._tvAllowed() && !this.tv.denied) {
             this.tv.start(this.cr, this.model.mapRect());
             return say('CarTV');
         } else if (this.model.sportMap() && this.settings.get('carTV') === true) {
-            this.log.info('CarTV | Atlandı. P, sıfır hız ve CarPlay ön planda olmalı');
+            this.log.info(this.tv.denied ? 'CarTV | Ekran erişimi reddedildi. Bu oturumda video kapalı.' : 'CarTV | Atlandı. P, sıfır hız ve CarPlay ön planda olmalı');
         }
         const r = this.model.nextPage();
         if (!r) return say('this look shows no widget pages now (' + (this.infoOn ? 'mode ' + this.model.mode : 'no info block') + ')');
@@ -764,8 +764,9 @@ class NskEngine {
         this.unanswered = 0;
         this.answered = true;
         this.map.onStatus(text);
-        const pop = this.settings.get('giveWay') !== false, adv = this.settings.get('assistView') !== false;
-        let slot = '', advRow = '';
+        const setting = this.settings.get('giveWay');
+        const pop = ![false, 0, 'false', '0'].includes(setting), adv = this.settings.get('assistView') !== false;
+        let slot = '', advRow = '', windowId = '';
         const shownIds = [], turn = [], guard = [];
         text.split(/\r?\n/).forEach((line) => {
             if (GUARD_LINE.test(line)) { guard.push(line.replace(GUARD_LINE, '').trim()); return; }
@@ -777,7 +778,10 @@ class NskEngine {
             if (ASSIST_SLOTS.indexOf(id) >= 0) {
                 advRow += m[2].trim();
                 if (adv && shown && !slot) slot = id;
-            } else if (pop && shown && POPUP_SLOTS.indexOf(id) >= 0) slot = id;
+            } else if (shown && POPUP_SLOTS.indexOf(id) >= 0) {
+                windowId = id + ' ' + ((m[2].match(/0x[0-9a-f]+/i) || ['?'])[0]);
+                if (pop) slot = id;
+            }
         });
         // the assisted driving view's row as it changes (0.9.0: nobody has logged it under a panel yet), 40 lines at most
         if (advRow !== this.advRow && this.advLogs < 40) { this.advLogs++; this.log.info('BMW assisted driving view (slot 0x111): ' + (advRow ? advRow.slice(0, 200) : 'no row')); }
@@ -805,6 +809,13 @@ class NskEngine {
                 (this.guardLogs === GUARD_LOGS ? ' (the last such line this Show)' : ''));
         }
         this.guardRow = guardKey;
+        const decision = windowId + '/' + pop + '/' + slot;
+        if (decision !== this.lastWindowDecision && (windowId || slot)) {
+            this.log.info('PENCERE | ' + (windowId ? '0x' + windowId : 'asistan') +
+                ' | BMW geçişi ' + (pop ? 'açık' : 'kapalı') + (slot ? ' | BMW 0x' + slot : ' | kadran korundu'));
+        }
+        this.lastWindowDecision = decision;
+        if (!pop && !slot && POPUP_SLOTS.indexOf(this.popup.slot) >= 0) this.popup.last = 0;
         this.popup.now = !!slot;          // until a reply says it went: a late reply is no word that it did
         if (!slot) return;
         // a new give-way, or another slot in one (a BMW pop-up while the assisted driving view keeps it going): logged and counted

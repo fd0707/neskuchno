@@ -280,7 +280,7 @@ const IS = {
     L: [isPx(174), isPy(404)], R: [isPx(1303), isPy(338)], top: isPy(157), bot: isPy(582), tl: isPx(326), bl: isPx(332), tr: isPx(1197), br: isPx(1166),
     lean: 0.563, g1: isPx(906), g2: isPx(1283), band: [isPy(259), isPy(410)], car: [407, isPy(361)], stripe: 650, box: [116, 615], dcap: 12.5,
     rev: [1161, 626, 123], scale: [606, 150], num: 215, hair: [266, 1614, 1833],       // 0.9.12: the hairline 27 px higher (just under the lamps' zone), over the widget (was 293, from 1582)
-    gauge: [[1542.7, 608.8, 432.7], [1707.9, 608.8, 432.7]], gw: 22, cool: [50, 100, 160],
+    gauge: [[1542.7, 608.8, 432.7], [1707.9, 608.8, 432.7]], gw: 26, cool: [50, 100, 160],
     // the tyres' text, from the car's middle (0.20.0, as the picture): each pressure (nx: its left end, the front left's, the front right's, the
     // rear left's, the rear right's; ny: its middle, front and rear; its unit after it, smaller and slanted: iu()), under it its line and
     // the leader to its wheel (the isport layer's: ly, front and rear, x 127..219 and 70..123 from the middle), the temperature (tx, ty)
@@ -726,6 +726,14 @@ const isWC = (key, y, cap, tone, w) => SLJ(key, IS_WC.x, y, Math.min(w || 1e4, i
 const IS_RC = { slots: [SLJ('lbl0', 868 + 160, 146, 320, 12, 'left', 'label'), SLJ('lbl2', 1010 - 60, 177, 120, 24, 'right', 'ink'),
     SLJ('unit0', 1016 + 25, 183, 50, 12, 'left', 'inkDim'), SLJ('sub0', 861 + 170, 209, 340, 12, 'left', 'inkDim')],
     arrow: [886, 177, 18], bar: [1070, 177, 118] };
+// Reuse the empty map label and the four route slots. No new display layers.
+const TRIP_TOP = {
+    lbl2: SLJ('lbl2', 947, 177, 86, 17, 'center', 'ink'),
+    lbl0: SLJ('lbl0', 1042, 163, 98, 17, 'center', 'ink'),
+    sub0: SLJ('sub0', 1147, 163, 100, 17, 'center', 'ink'),
+    unit0: SLJ('unit0', 1042, 193, 96, 12, 'center', 'inkDim'),
+    lbl1: SLJ('lbl1', 1147, 193, 90, 12, 'center', 'inkDim')
+};
 const isTyreSlots = () => {
     // 0.14.0: the widget in the plate: its title, its big line and two small ones; 0.17.0: lbl0, lbl2, unit0 and sub0 the route card's (IS_RC). 0.20.0:
     // the pressures and the temperatures are in the M font (IS_WR), the Jost tyre keys empty
@@ -1833,9 +1841,9 @@ class NskModel {
                 u.u_pw = [sh(psOf(i.torque, i.rpm), IS_PW.hp), sh(i.torque, IS_PW.nm), IS_PW.bar[0], IS_PW.bar[1]];
             } else if (layer === 'isgauge') {
                 const g = (j, f) => [IS.gauge[j][0], IS.gauge[j][1], IS.gauge[j][2], f];
-                u.u_g0 = g(0, isSeg(isCoolF(i.coolant, V.coolOk)));
+                u.u_g0 = g(0, isSeg(isCoolF(i.oil, V.oilOk)));
                 u.u_g1 = g(1, isSeg(isNum(i.fuel) ? clamp(i.fuel / TANK, 0, 1) : -1));
-                u.u_gz = [own, Math.round(isCoolF(COOLANT_HOT, true) * 7) / 7, IS.lean, IS.gw];     // red from the segment the hot mark is in (lit from about 117 degC)
+                u.u_gz = [own, Math.floor(isCoolF(OIL_HOT, true) * 7) / 7, IS.lean, IS.gw];
             } else {
                 const dl = this._drvLabel();
                 u.u_mp = this._mapOpen() && this.sportMap() ? this.mapRect() : [0, 0, 0, 0];
@@ -2035,7 +2043,7 @@ class NskModel {
             u.u_rk = R.trip ? [7, 0, 0, 1] : routeDraw(t);          // (0.17.3: HORIZON's trip card: a road)
             u.u_rc = c4(th.ink, 0.38);
             u.u_rh = c4(this.to.key === 'hz' ? th.zoneC : th.accent, 0.95);     // (0.15.0: HORIZON's blue; 0.18.0: POKER's red, its accent)
-            u.u_rb = [B[0], B[1], R.trip ? 0 : B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
+            u.u_rb = [B[0], B[1], R.trip || this._tripTop() ? 0 : B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
         } else if (layer === 'temps') {
             const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
             const cOk = V.coolOk && keep > 0, oOk = V.oilOk && keep > 0;      // 0.21.0: rows that do not show send no values (they stand on their dashes, alpha 0)
@@ -2164,6 +2172,10 @@ class NskModel {
 
     /** The text layers: the info block's in the look's layout (the same twelve keys in every layout), then the scales' numerals (the look's
      *  own places), M's text keys, the drive label's, the assistants' and the seven wr (each look's own). */
+    _tripTop() {
+        const r = this.in.route;
+        return this.sportMap() && this._mapOpen() && this._routeActive() && r && r.turn && isNum(r.turn.remainingM);
+    }
     slots() {
         const k = this.to.key, m = k === 'm';
         const cv = k === 'curve', V = this.view;
@@ -2184,7 +2196,8 @@ class NskModel {
             const gx = Math.round(HZ.gear[0] + fW('lt', this._hzGear()[0], HZ.gear[2]) + 6);
             x = x.map((sl) => (sl.key === 'bstV' ? Object.assign({}, sl, { x: gx }) : sl));
         }
-        return this._infoLayout(k).slots.map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? isw : cv ? CV_WR : am ? LN_WR : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : ID8_WR);
+        const top = this._tripTop();
+        return this._infoLayout(k).slots.map(sl => top && TRIP_TOP[sl.key] || sl).map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? isw : cv ? CV_WR : am ? LN_WR : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : ID8_WR);
     }
 
     /** The tyres' pressures as written (front left, front right, rear left, rear right): in the car's unit, bar with a decimal, psi and kPa whole; a dash without one. */
@@ -2590,6 +2603,15 @@ class NskModel {
             if (rk[2]) t[rk[2]] = dist ? inSet(cut(rk[2], tn.unit)) : '';
             road = tn && typeof tn.road === 'string' ? tn.road : '';
             t[rk[3]] = this.fit ? road : cut(rk[3], road);
+            if (this._tripTop()) {
+                const n = tn.remainingM, mins = tn.remainingMin;
+                road = '';
+                t.lbl2 = dist ? dist + ' ' + tn.unit : DASH;
+                t.lbl0 = n < 1000 ? Math.round(n) + ' m' : +(n / 1000).toFixed(n < 100000 ? 1 : 0) + ' km';
+                t.unit0 = 'Mesafe';
+                t.sub0 = isNum(mins) ? (mins < 600 ? mins + ' dk' : Math.floor(mins / 60) + ' sa') : DASH;
+                t.lbl1 = 'Süre';
+            }
         }
         const ma = q(this.reveal * this.vis * this._mt(V.L));
         const words = this.fit ? [title, singer, road].concat(cvOn ? [title.toUpperCase(), singer.toUpperCase()] : []).filter(Boolean) : [];       // 0.19.1: the free words, made to fit their layers

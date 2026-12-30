@@ -149,6 +149,12 @@ function turnOf(e) {
         m.say = v === 'CAR_TRAIN' ? 'CAR TRAIN' : 'FERRY';
         m.raw += ' ' + v;
     } else if (!b.formattedDistance) return null;            // a kind the catalogue does not have, without a distance: not a turn
+    // Destination fields only. Never substitute the distance/time to the intersection.
+    if (!b.unreliable && isNum(b.distanceToDestination) && b.distanceToDestination >= 0 && b.distanceToDestination < 10000000) {
+        m.remainingM = b.distanceToDestination;
+        const seconds = b.travelTimeToDestination !== undefined ? b.travelTimeToDestination : b.remainingTravelTimeSeconds;
+        if (isNum(seconds) && seconds > 0 && seconds < 604800) m.remainingMin = Math.ceil(seconds / 60);
+    }
     return m;
 }
 

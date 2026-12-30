@@ -74,6 +74,7 @@ function explain(err, stdout, stderr) {
     const why = denied ? 'erişim reddi veya koruma' : /wayland|display|compositor/i.test(text) ? 'ekran bağlantısı' :
         /usage:|invalid option|unknown option/i.test(text) ? 'komut seçeneği' : code === 'ENOENT' ? 'araç yok' : '';
     const error = new Error([code,why,text.slice(-76)].filter(Boolean).join(' '));
+    error.denied = denied;
     error.retryPNG = !denied && (err.code === 1 || err.code === 'ENOENT' || err.killed);
     return error;
 }
@@ -145,9 +146,11 @@ class CarTV {
         this.log = log;
         this.now = now;
         this.grab = grab || capture;
+        this.denied = false;
         this.session = null;
     }
     start(cr, rect) {
+        if (this.denied) return;
         const now = this.now();
         this.session = { cr, rect, ref: null, next: now, since: now, last: now, count: 0, id: 0,
             buffer: Buffer.alloc(N * 3 / 2) };
@@ -178,6 +181,10 @@ class CarTV {
                 s.job = null;
                 s.busy = false;
                 try {
+                    if (err && err.denied) {
+                        this.denied = true;
+                        return this.stop((s.png ? 'PNG ' : 'RAW ') + err.message + ' | Bu oturumda video kapalı');
+                    }
                     if (err && err.retryPNG && !s.png && allowed()) {
                         s.rawError = err.message;
                         this.log.info('CarTV | RAW ' + s.rawError + ' / PNG deneniyor');
