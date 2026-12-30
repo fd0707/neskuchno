@@ -141,7 +141,8 @@ class NskEngine {
         this.settings = ctx.settings;
         this.Client = d.Client || ClusterRender;
         this.now = d.now || monotonic;
-        this.tv = new (require('./nsk_cartv').CarTV)(this.log, this.now, d.grab);
+        this.ride = new (require('./nsk_ridetube').RideTube)(this.log, this.now);
+        this.tv = this.captureTV = new (require('./nsk_cartv').CarTV)(this.log, this.now, d.grab);
         this.manual = !!d.manual;          // tests: no timer of the engine's own, the test drives _tick, _askStatus, _armDeadman, _autoTick and route.tick
         this.tickMs = d.tickMs || TICK_MS;
         this.connectTimeoutMs = d.connectTimeoutMs || CONNECT_TIMEOUT_MS;
@@ -299,11 +300,12 @@ class NskEngine {
     /** A short press of the BC button (0.9.4, shared/nsk_bc.js): the widget of the look shown turns to its next page, while Neskuchno shows and
      *  BMW's own view does not cover it. The page is kept in the settings (bcPage). Read only: the car is told nothing. */
     // A transient extra stop after Map. Never save or resume a screen capture.
-    _tvAllowed() {
-        if (this.state !== 'on' || this.settings.get('carTV') !== true || this.settings.get('bcButton') === false ||
+    _tvAllowed(source) {
+        const ride = (source || this.tv) === this.ride;
+        if (this.state !== 'on' || this.settings.get(ride ? 'rideTube' : 'carTV') !== true || this.settings.get('bcButton') === false ||
             !this.infoOn || this.settings.get('info') === false || !this.model.sportMap() || !this.model.mapFits() ||
             !this.vs.known || (this.vs.state !== 7 && this.vs.state !== 10) || this._givingWay()) return false;
-        return this.sig.videoParked();
+        return ride ? this.sig.stationaryInPark() : this.sig.videoParked();
     }
 
     _bcPress(held, field) {
@@ -312,11 +314,19 @@ class NskEngine {
         if (this.state !== 'on') return say('Neskuchno is not showing: nothing changes');
         if (this._givingWay()) return say('BMW\'s own view covers the panel: nothing changes');
         if (this.tv.session) this.tv.stop('BC');
-        else if (this._tvAllowed() && !this.tv.denied) {
+        else if (this.model.sportMap() && this.settings.get('rideTube') === true) {
+            // An explicit mirror selection must never fall back to screen capture.
+            if (!this._tvAllowed(this.ride)) this.log.info('RideTube-C | Atlandı. P, sıfır hız ve hazır kadran gerekli');
+            else if (this.ride.start(this.cr, this.model.mapRect())) {
+                this.tv = this.ride;
+                return say('RideTube-C');
+            }
+        } else if (this._tvAllowed(this.captureTV) && !this.captureTV.denied) {
+            this.tv = this.captureTV;
             this.tv.start(this.cr, this.model.mapRect());
             return say('CarTV');
         } else if (this.model.sportMap() && this.settings.get('carTV') === true) {
-            this.log.info(this.tv.denied ? 'CarTV | Ekran erişimi reddedildi. Bu oturumda video kapalı.' : 'CarTV | Atlandı. P, sıfır hız ve CarPlay ön planda olmalı');
+            this.log.info(this.captureTV.denied ? 'CarTV | Ekran erişimi reddedildi. Bu oturumda video kapalı.' : 'CarTV | Atlandı. P, sıfır hız ve CarPlay ön planda olmalı');
         }
         const r = this.model.nextPage();
         if (!r) return say('this look shows no widget pages now (' + (this.infoOn ? 'mode ' + this.model.mode : 'no info block') + ')');
@@ -328,6 +338,8 @@ class NskEngine {
     _settingsChanged() {
         try {
             this.model.configure(this._modelCfg());
+            if (this.tv.session && (!this._tvAllowed() || (this.tv === this.captureTV && this.settings.get('rideTube') === true)))
+                this.tv.stop('Ayar değişti');
             this._deadmanSetting();
             if (this.settings.get('replayStart') === true) {
                 this.settings.set('replayStart', false);

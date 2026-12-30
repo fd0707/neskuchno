@@ -174,6 +174,7 @@ const KEYS = [
     { name: 'fail-safe', re: /^FAIL-SAFE: (?!the car is switching off)/, pri: [0.3, 3.1], quiet: true },     // 0.19.1: why Neskuchno went off by itself (every drive's own end is no failure; quiet: no row while it never did)
     { name: 'HEDEF', re: /^HEDEF [|]/, pri: [0.305], quiet: true },
     { name: 'PENCERE', re: /^PENCERE [|]/, pri: [0.31], quiet: true },
+    { name: 'RideTube-C', re: /^RideTube-C [|]/, pri: [0.315], quiet: true },
     { name: 'CarTV', re: /^CarTV [|]/, pri: [0.32], quiet: true },
     { name: 'MEDYA', re: /^MEDYA [|]/, pri: [0.35], quiet: true },
     { name: 'HARITA', re: /^map window: panel layers:/, pri: [0.4], quiet: true },

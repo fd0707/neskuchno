@@ -658,11 +658,15 @@ class Signals {
         return !s || s.available !== false;       // no answer about availability (older binding, bench) counts as up
     }
 
-    videoParked() {
-        const speed = this.sig('speed'), gear = this.sig('stage'), front = this.sig('projected');
+    stationaryInPark() {
+        const speed = this.sig('speed'), gear = this.sig('stage');
         return speed.valid && speed.value === 0 && speed.age >= 0 && speed.age <= 2200 &&
-            this.store.speed.none === null && gear.valid && gear.value === 'P' && this.store.stage.none === null &&
-            front.valid && front.value === 1;
+            this.store.speed.none === null && gear.valid && gear.value === 'P' && this.store.stage.none === null;
+    }
+
+    videoParked() {
+        const front = this.sig('projected');
+        return this.stationaryInPark() && front.valid && front.value === 1;
     }
 
     /** One signal: { value, valid, age } (age in ms, null if never seen). */
