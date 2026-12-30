@@ -500,4 +500,101 @@ test('CarTV exit 1: a single PNG fallback, correct red pixels, names both failur
     } finally { cp.execFile = save; tv.stop('test'); }
 });
 
+// Real MGVF bytes in a temporary file. No head-unit display or player required.
+function mirrorFile(ride, w, h) {
+    const fs = require('fs'), os = require('os'), path = require('path');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(),'nsk-ride-')), file = path.join(dir,'mirror');
+    const size = w*h*3/2, head = Buffer.alloc(64), frame = Buffer.alloc(size);
+    [0x4656474d,1,w,h,0,0,3,1,0].forEach((v,i)=>head.writeUInt32LE(v,4*i));
+    frame.fill(65,0,w*h); frame.fill(82,w*h,w*h*5/4); frame.fill(157,w*h*5/4);
+    fs.writeFileSync(file,Buffer.concat([head,frame,frame,frame]));
+    const fd = fs.openSync(file,'r+');
+    let seq = 0;
+    ride.io = Object.create(fs);
+    ride.io.openSync = (p,flags) => {
+        assert.strictEqual(p,'/dev/shm/mgu-video-ridetube-mirror');
+        assert.ok(flags & fs.constants.O_NOFOLLOW);
+        return fs.openSync(file,flags);
+    };
+    return {
+        push(n) {
+            seq += n || 1;
+            head.writeUInt32LE(seq,16); head.writeUInt32LE(seq%3,20);
+            fs.writeSync(fd,head,0,64,0);
+        },
+        head,
+        close() { fs.closeSync(fd); fs.unlinkSync(file); fs.rmdirSync(dir); }
+    };
+}
+test('RideTube-C: same Sport map mask, no CarPlay or capture, next BC, no automatic resume', async () => {
+    const f = await setup({settings:{manualMode:'ID8M',bcPage:'id8m:map',rideTube:true,carTV:true}});
+    const e=f.eng, m=mirrorFile(e.ride,768,448), bc=()=>e._bcPress(100,'BC');
+    try {
+        e.captureTV.denied=true;
+        await f.live();
+        const cut=f.u('bg','u_cut').slice();
+        bc(); await f.run(500);
+        assert.strictEqual(e.ride.session.id,0);
+        assert.ok(!f.mock.hosted);
+        m.push(); await f.run(500);
+        const layer=f.mock.layers.get(e.ride.session.ref), v=layer.opts;
+        assert.deepStrictEqual([v.x,v.y,v.w,v.h,v.vw,v.vh,v.fps],[44,104,824,480,384,224,30]);
+        assert.deepStrictEqual(f.u('bg','u_cut'),cut);
+        assert.strictEqual(layer.frames,1);
+        assert.deepStrictEqual([layer.bytes[0],layer.bytes[384*224],layer.bytes[384*224+192]],[65,82,157]);
+        assert.ok(f.window() && f.settings.get('bcPage').includes('map'));
+        f.sig.gear('R'); m.push(); await f.run(500);
+        assert.ok(!e.tv.session);
+        f.sig.gear('P'); await f.run(2000,f.src.frame);
+        assert.ok(!e.tv.session && f.window());
+        bc(); m.push(); await f.run(500); bc();
+        assert.ok(!e.tv.session && f.settings.get('bcPage').includes('id8m:trip'));
+    } finally { await f.done(); m.close(); }
+});
+test('RideTube-C: no source skips page, no screenshot fallback', async () => {
+    const f = await setup({settings:{manualMode:'ID8M',bcPage:'id8m:map',rideTube:true,carTV:true}});
+    try {
+        await f.show();
+        f.sig.feed(f.sig.I.CARPLAY,'onScreenChange',{screenOwner:'PROJECTED'});
+        f.eng.ride.io = {openSync(){throw Object.assign(Error(),{code:'ENOENT'});}};
+        f.eng._bcPress(100,'BC');
+        assert.ok(f.log.has(/RideTube-C.*Ayna yok/));
+        assert.ok(!f.eng.tv.session && f.settings.get('bcPage').includes('id8m:trip'));
+    } finally { await f.done(); }
+});
+test('RideTube-C: stop on signal loss, D, motion, disabled page or stalled source', async () => {
+    const f=await setup({settings:{manualMode:'ID8M',bcPage:'id8m:map',rideTube:true}});
+    const e=f.eng, m=mirrorFile(e.ride,640,360);
+    try {
+        await f.show();
+        for (const stop of [()=>f.sig.gear('D'),()=>f.sig.speed(4),()=>{f.clock.t+=2500;},
+            ()=>f.settings.set('rideTube',false),()=>{f.clock.t+=1000;}]) {
+            f.settings.set('rideTube',true); f.sig.gear('P'); f.sig.speed(0);
+            e._bcPress(100,'BC'); m.push(); e._tick();
+            assert.ok(e.ride.session && e.ride.session.id===1);
+            stop(); e._tick();
+            assert.strictEqual(e.ride.session,null);
+        }
+    } finally {await f.done();m.close();}
+});
+test('RideTube-C: changing 1280x720 mirror, renderer cap, torn frames and invalid size', () => {
+    const Ride=require('../shared/nsk_ridetube').RideTube;
+    let now=0, sent=0;
+    const log=H.makeLog(),r=new Ride(log,()=>now), m=mirrorFile(r,1280,720);
+    const c={video:()=>1,drop(){},frame(){sent++;return true;}};
+    try {
+        assert.ok(r.start(c,[44,104,824,480]));
+        for(let i=1;i<=180;i++) { now=i*1000/30; m.push(); r.step(()=>true); }
+        assert.strictEqual(sent,180);
+        assert.ok(log.has(/RideTube-C.*30.0 FPS/));
+        c.fpsCap=10;
+        for(let i=1;i<=30;i++){now+=1000/30;m.push();r.step(()=>true);}
+        assert.strictEqual(sent,190);
+        const read=r.io.readSync;
+        r.io.readSync=function(fd,b,o,len,pos){const n=read(fd,b,o,len,pos);if(pos>=64)m.push(2);return n;};
+        now+=120; m.push(); r.step(()=>true); assert.strictEqual(sent,190);
+        m.head.writeUInt32LE(99999,8);m.push();now+=120;r.step(()=>true);
+        assert.strictEqual(r.session,null);
+    } finally {m.close();}
+});
 run('map.test.js').then((n) => process.exit(n ? 1 : 0));
