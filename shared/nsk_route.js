@@ -149,12 +149,6 @@ function turnOf(e) {
         m.say = v === 'CAR_TRAIN' ? 'CAR TRAIN' : 'FERRY';
         m.raw += ' ' + v;
     } else if (!b.formattedDistance) return null;            // a kind the catalogue does not have, without a distance: not a turn
-    // Destination fields only. Never substitute the distance/time to the intersection.
-    if (!b.unreliable && isNum(b.distanceToDestination) && b.distanceToDestination >= 0 && b.distanceToDestination < 10000000) {
-        m.remainingM = b.distanceToDestination;
-        const seconds = b.travelTimeToDestination !== undefined ? b.travelTimeToDestination : b.remainingTravelTimeSeconds;
-        if (isNum(seconds) && seconds > 0 && seconds < 604800) m.remainingMin = Math.ceil(seconds / 60);
-    }
     return m;
 }
 
@@ -332,6 +326,19 @@ class Route {
     }
 }
 
+// The event list reports turns. A different Guidance field describes the final stop.
+Route.destination = function (raw) {
+    const b = raw && raw.finalDestinationInfo || raw;
+    if (!isObj(b) || b.invalid || b.unreliable || b.valid === false) return null;
+    const sec = b.travelTime;
+    const remainingMin = isNum(sec) && sec > 0 && sec <= 345600 ? Math.ceil(sec / 60) : null;
+    let metres = b.distanceInMeters;
+    if (!isNum(metres)) metres = b.distanceInMetres;
+    if (!isNum(metres)) metres = distOf({formattedDistance:b.formattedDistance || b.distance}).metres;
+    // An unlabelled number may use a different scale. Never substitute an event offset.
+    const remainingM = isNum(metres) && metres > 0 && metres < 10000000 ? metres : null;
+    return remainingM === null && remainingMin === null ? null : {remainingM,remainingMin};
+};
 Route.IFACE = IFACE;
 Route.INST = INST;
 Route.METHOD = METHOD;

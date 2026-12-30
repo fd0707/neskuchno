@@ -86,7 +86,7 @@ const WHITELIST = {
     [DDS]: { functionalLibraryData: 'rs' },        // 0.9.0: the cruise control and the speed limit sign
     [DDS2]: { functionalLibraryData: 'rs' },
     [LIGHT]: { IndicatorSteeringColumn: 's', IndicatorSteeringColumnComplete: 's' },     // 0.9.4: the BC button (its presses turn the widgets' pages)
-    [GUIDANCE]: { guidanceState: 'rs', guidingProvider: 'rs' },     // 0.9.10: BMW's own navigation guides; 0.9.14: whose route it guides (CAR_PLAY ...)
+    [GUIDANCE]: { guidanceState: 'rs', guidingProvider: 'rs', finalDestinationInfo: 'rs' },     // 0.9.10: BMW's own navigation guides; 0.9.14: whose route it guides (CAR_PLAY ...)
     [CARPLAY]: { projectedGuidanceActive: 'rs', onScreenChange: 's' },    // 0.9.10: CarPlay guides
     [MDRIVE]: { dataDisplayGearbox: 's' },            // 0.10.1: the gearbox programme the cluster shows (S / M)
 };
@@ -586,10 +586,25 @@ class Signals {
             navLog('CarPlay guiding', v, x);
             if (x === 'yes' && !this.cpFlagSeen) { this.cpFlagSeen = true; this.log.info('route flag CarPlay guiding said yes: from now on it alone says a CarPlay route runs'); }
             this._put('navCarPlay', x || 'none');
+            if (!this.routing()) this.destination = null;
         } };
         handlers[GUIDANCE] = {
-            guidanceState: (v) => { const x = guidingOf(v); navLog('BMW guidance', v, x); this._put('navBmw', x || 'none'); },
-            guidingProvider: (v) => { const x = providerOf(v); navLog('guiding provider', v, x); this._put('navProvider', x || 'none'); },     // 0.9.14
+            finalDestinationInfo: v => {
+                const b = v && v.finalDestinationInfo || v;
+                const summary = require('./nsk_route').destination(b);
+                const source = this.routeWhy();
+                this.destination = source && summary ? {source, summary, at:this.now()} : null;
+                if (!source) return;
+                // Keys only. No street, destination, coordinates or text in diagnostics.
+                const keys = Object.keys(b || {}).filter(k=>/dist|time|length/i.test(k)).slice(0,7).join(',');
+                const line = 'HEDEF | ' + source + ' | ' + (summary && summary.remainingM !== null ? summary.remainingM + ' m' : 'mesafe yok') +
+                    ' | ' + (summary && summary.remainingMin !== null ? summary.remainingMin + ' dk' : 'süre yok') + ' | ' + keys;
+                if (this.lastDestLine !== line && (!this.lastDestAt || this.now()-this.lastDestAt >= 5000)) {
+                    this.lastDestLine = line; this.lastDestAt = this.now(); this.log.info(line);
+                }
+            },
+            guidanceState: (v) => { const x = guidingOf(v); navLog('BMW guidance', v, x); this._put('navBmw', x || 'none'); if (!this.routing()) this.destination = null; },
+            guidingProvider: (v) => { const x = providerOf(v); navLog('guiding provider', v, x); this._put('navProvider', x || 'none'); if (!this.routing()) this.destination = null; },     // 0.9.14
         };
         handlers[PLAYER] = {
             currentItemMetadata: v => { if (this.ctx.media) this.ctx.media.meta(v); },
@@ -692,6 +707,15 @@ class Signals {
     /** 0.9.10: a route runs: CarPlay guides, or BMW's own navigation does; 0.9.14: or the guidance names a phone as the one guiding, until
      *  CarPlay's flag has said yes once. */
     routing() { return !!this.routeWhy(); }
+    destinationNow() {
+        const source = this.routeWhy(), d = this.destination;
+        if (!source || !d || source !== d.source || this.now() < d.at || this.now()-d.at > 7500 ||
+            (this.subs[GUIDANCE] && this.subs[GUIDANCE].available === false)) {
+            this.destination = null;
+            return null;
+        }
+        return d.summary;
+    }
     /** 0.9.14: what says a route runs ('CarPlay', 'BMW', 'provider CAR_PLAY'), or null: none does. */
     routeWhy() { const g = (k) => { const r = this.sig(k); return r.valid ? r.value : null; }; return routeOf(g('navCarPlay'), g('navBmw'), g('navProvider'), this.cpFlagSeen); }
 

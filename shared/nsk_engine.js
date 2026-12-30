@@ -952,6 +952,15 @@ class NskEngine {
     _input() {
         const i = this.sig.read(), vs = this.vs;
         i.route = this.route.read();
+        const destination = this.sig.destinationNow();
+        if (this.model.sportMap() && !this.tv.session && this.settings.get('route') !== false && i.routing) {
+            if (destination) {
+                i.route = {active:true, turn:i.route && i.route.active ? i.route.turn : null, destination};
+            } else if (!this.lastDestMiss || this.now()-this.lastDestMiss > 15000) {
+                this.lastDestMiss = this.now();
+                this.log.info('HEDEF | Güncel finalDestinationInfo yok, kavşak verisi kullanılmadı');
+            }
+        }
         i.hasCover = false;
         i.mediaLabel = '';
         if (this.state === 'on' && (this.model.sportMedia() || this.model.sportMap())) {

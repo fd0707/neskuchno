@@ -2174,7 +2174,7 @@ class NskModel {
      *  own places), M's text keys, the drive label's, the assistants' and the seven wr (each look's own). */
     _tripTop() {
         const r = this.in.route;
-        return this.sportMap() && this._mapOpen() && this._routeActive() && r && r.turn && isNum(r.turn.remainingM);
+        return this.sportMap() && this._mapOpen() && this._routeActive() && r && !!r.destination;
     }
     slots() {
         const k = this.to.key, m = k === 'm';
@@ -2604,10 +2604,10 @@ class NskModel {
             road = tn && typeof tn.road === 'string' ? tn.road : '';
             t[rk[3]] = this.fit ? road : cut(rk[3], road);
             if (this._tripTop()) {
-                const n = tn.remainingM, mins = tn.remainingMin;
+                const n = i.route.destination.remainingM, mins = i.route.destination.remainingMin;
                 road = '';
                 t.lbl2 = dist ? dist + ' ' + tn.unit : DASH;
-                t.lbl0 = n < 1000 ? Math.round(n) + ' m' : +(n / 1000).toFixed(n < 100000 ? 1 : 0) + ' km';
+                t.lbl0 = !isNum(n) ? DASH : n < 1000 ? Math.round(n) + ' m' : String(+(n / 1000).toFixed(n < 100000 ? 1 : 0)).replace('.', ',') + ' km';
                 t.unit0 = 'Mesafe';
                 t.sub0 = isNum(mins) ? (mins < 600 ? mins + ' dk' : Math.floor(mins / 60) + ' sa') : DASH;
                 t.lbl1 = 'Süre';
