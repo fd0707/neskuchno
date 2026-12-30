@@ -1,4 +1,4 @@
-# Neskuchno BC Map • ID8 SPORT 0.23.11
+# Neskuchno BC Map • ID8 SPORT 0.23.12
 
 Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvlad/neskuchno/tree/4e6c97494b7126bfb656fe331454f7ebb0cac47c) temelinde hazırlandı. G23'te veya gerçek bir araçta doğrulanmadı. Aşağıdaki özgün proje belgeleri esas geliştiriciye aittir.
 
@@ -12,6 +12,10 @@ Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvl
 - ID8 SPORT seçin. Bilgi paneli ve BC tuşuyla geçiş açık olsun. Göster seçin. HORIZON harita anahtarı bu temayı etkilemez.
 - Kısa BC basışları lastikler → harita → yol bilgisayarı → medya → tüketim → lastikler sırasını izler. Seçim saklanır. Kaynak kesilirse Waiting for map görünür. BC ile sayfa değiştirilebilir.
 - BMW uyarıları, hız ve vites görünmüyorsa Gizle ile çıkın. Gerekirse harita yansıtmayı ve uygulamayı durdurun. Sürüşte denenmemiştir.
+
+## 0.23.12 • Rota özeti
+
+Haritada kalan süre ve mesafe için Guidance.finalDestinationInfo okunur. Kavşak mesafesi hedefe kalan yol yerine kullanılmaz. Birimi doğrulanmayan mesafe ve eksik süre çizgiyle gösterilir. İki değer de yoksa dönüş kartı korunur. Rota açıkken Günlük → HEDEF satırını kontrol edin. CarTV için ekran erişimi hâlâ gereklidir.
 
 ## 0.23.11 • ID8 Sport
 
@@ -71,7 +75,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.23.11, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.23.12, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
