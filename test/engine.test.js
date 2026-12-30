@@ -1697,7 +1697,10 @@ test('destination expires on route end or missed polls and does not log names', 
         f.sig.carplayGuiding(true);
         const push = () => f.sig.feed(f.sig.I.GUIDANCE, 'finalDestinationInfo', {travelTime:891, distanceInMeters:2350, name:'NEVERLOGME'});
         push();
-        assert.deepStrictEqual(f.eng.sig.destinationNow(), {remainingMin:15,remainingM:2350});
+        const dest = f.eng.sig.destinationNow();
+        assert.strictEqual(dest.remainingMin,15);
+        assert.strictEqual(dest.remainingM,2350);
+        assert.ok(/^\d\d:\d\d$/.test(dest.arrival));
         assert.ok(f.log.has(/HEDEF/) && !f.log.has(/NEVERLOGME/));
         f.clock.t += 8000;
         assert.strictEqual(f.eng.sig.destinationNow(), null);

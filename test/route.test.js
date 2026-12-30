@@ -427,6 +427,16 @@ test('routeDraw: what the arrow layer gets for each kind (the angle in radians, 
     assert.deepStrictEqual(M.routeDraw(T(ev('vehicleTransportation', {}))), [6, 0, 0, 1]);
 });
 
+test('Turkish arrival uses ETA, seconds fallback and handles midnight', () => {
+    const now = Date.parse('2026-12-30T16:13:00Z');
+    const epoch = now + 1080000;
+    for (const estimatedArrivalTime of ['19:31','16:31','2026-12-30T16:31:00Z',epoch,epoch/1000,0,null,{}])
+        assert.strictEqual(Route.arrival({estimatedArrivalTime,travelTime:1070},now), estimatedArrivalTime === '16:31' || !estimatedArrivalTime || typeof estimatedArrivalTime==='object' ? '19:30' : '19:31');
+    assert.strictEqual(Route.arrival({travelTime:1200},Date.parse('2026-12-30T20:59:00Z')),'00:19');
+    assert.strictEqual(Route.arrival({travelTime:0},now),null);
+    const font = require('../shared/nsk_textfont');
+    for (const c of 'Varış') assert.ok(font.chars.includes(c));
+});
 test('Sport map: separate destination and turn, no false duration on zero', () => {
     const turn = T(ev('intersection', Object.assign({ distanceToDestination:5400, travelTime:0 }, dist('200','METER'))));
     assert.strictEqual(turn.remainingM, undefined);
@@ -434,13 +444,21 @@ test('Sport map: separate destination and turn, no false duration on zero', () =
     const destination = Route.destination({travelTime:0,formattedDistance:{distance:'5.4',unit:'KM'}});
     const m = run80(mk('ID8M',{bcPage:'id8m:map'}), withRoute({active:true,turn,destination}));
     m.mapWindow(true);
-    const info = () => ['lbl2','lbl0','unit0','sub0','lbl1'].map(k => m.info()[k].text);
-    assert.deepStrictEqual(info(), ['200 m','5,4 km','Mesafe','—','Süre']);
+    const info = () => ['lbl0','unit0','sub0','lbl1','wr0','lbl2'].map(k => m.info()[k].text);
+    assert.deepStrictEqual(info(), ['5,4 km','Mesafe','—','Süre','—','Varış']);
     const next = T(ev('intersection', Object.assign({ distanceToDestination:10000, remainingTravelTimeSeconds:900 }, dist('400','METER'))));
     run80(m,withRoute({active:true,turn:null,destination:Route.destination({travelTime:900})}));
-    assert.deepStrictEqual(info(), ['—','—','Mesafe','15 dk','Süre']);
-    run80(m,withRoute({active:true,turn:next,destination:Route.destination({finalDestinationInfo:{travelTime:900,distanceInMeters:10000}})}));
-    assert.deepStrictEqual(info(), ['400 m','10 km','Mesafe','15 dk','Süre']);
+    assert.deepStrictEqual(info(), ['—','Mesafe','15 dk','Süre','—','Varış']);
+    run80(m,withRoute({active:true,turn:next,destination:Object.assign({arrival:"19:31"},Route.destination({finalDestinationInfo:{travelTime:900,distanceInMeters:10000}}))}));
+    assert.deepStrictEqual(info(), ['10 km','Mesafe','15 dk','Süre','19:31','Varış']);
+    assert.strictEqual(m.uniforms('route').u_ra[3],0);
+    assert.strictEqual(m.slots().find(s=>s.key==='wr0').font,'m');
+    const etaX = m.slots().find(s=>s.key==='wr0').x;
+    for(let j=0;j<4;j++) m.nextPage();
+    assert.strictEqual(m._page('id8m'),'tyres');
+    assert.notStrictEqual(m.slots().find(s=>s.key==='wr0').x,etaX);
+    assert.notStrictEqual(m.info().wr0.text,'19:31');
+    m.nextPage(); m.mapWindow(true);
     assert.strictEqual(m.uniforms('route').u_rb[2],0);
     run80(m,withRoute(null));
     assert.ok(!info().includes('Mesafe'));
