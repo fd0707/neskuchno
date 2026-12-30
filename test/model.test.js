@@ -347,16 +347,16 @@ test('the 0.9.0 looks: each draws with its own layer (hexa: ID8; isport, isrev a
             assert.ok(inf.rn3.color[3] > 0 && inf.sn2.color[3] > 0 && inf.sn0.color[3] > 0, mode + ': shown with the info block off; the coolant\'s unit by its thermometer (0.20.0)');
             assert.strictEqual(unsq(inf.mGear.text), 'D6');
             assert.deepStrictEqual([inf.bstL.text, inf.mUnit.text], [M.it('RPM x 1000'), M.it('km/h')], mode + ': slanted (0.20.0)');
-            const r = m.uniforms('isrev'), g = m.uniforms('isgauge');      // the rpm on the 0..8 bar, the ceiling; coolant 91 on 50 / 100 / 160 (100 half way up), fuel 41.5 of 83 l
-            assert.ok(Math.abs(r.u_ra[1] - 2100 / 8000) < 1e-6 && Math.abs(g.u_g0[3] - 3 / 7) < 1e-6 && Math.abs(g.u_g1[3] - 4 / 7) < 1e-6 && Math.abs(g.u_gz[1] - 4 / 7) < 1e-6, mode + ': the bar and the gauges (whole segments: 91 degC 3 of 7, half a tank 4)');
+            const r = m.uniforms('isrev'), g = m.uniforms('isgauge');      // the rpm on the 0..8 bar, the ceiling; oil 98 on 50 / 100 / 160 (100 half way up), fuel 41.5 of 83 l
+            assert.ok(Math.abs(r.u_ra[1] - 2100 / 8000) < 1e-6 && Math.abs(g.u_g0[3] - 3 / 7) < 1e-6 && Math.abs(g.u_g1[3] - 4 / 7) < 1e-6 && Math.abs(g.u_gz[1] - 4 / 7) < 1e-6, mode + ': the bar and the gauges (whole segments: 98 degC 3 of 7, half a tank 4)');
             const sum = (k) => inf[k].color[0] + inf[k].color[1] + inf[k].color[2];
             assert.ok(sum('rn2') > sum('rn3') && sum('rn3') === sum('rn1'), mode + ': the numeral at the rpm (2100: 2) bright, the others grey');
             const cold = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { oil: 50 })), sh = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { rpm: 6300, gear: 3 }));
             assert.ok(cold.uniforms('isrev').u_ra[2] === cold.view.redl.rpm / 8000 && cold.view.redl.rpm < 7000, mode + ': the bar warms from the lower limit on cold oil');
             assert.strictEqual(sh.uniforms('isrev').u_ra[3], 0.8, mode + ': the shift cue from the shift point, before the flash');
-            const nd = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { coolant: null, fuel: null })).uniforms('isgauge');
-            assert.ok(nd.u_g0[3] === -1 && nd.u_g1[3] === -1, mode + ': no coolant, no fuel: no fill (the gauges show an empty dim track), never a last value');
-            const lo = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { coolant: 52, fuel: 0 })).uniforms('isgauge');
+            const nd = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { oil: null, fuel: null })).uniforms('isgauge');
+            assert.ok(nd.u_g0[3] === -1 && nd.u_g1[3] === -1, mode + ': no oil, no fuel: no fill (the gauges show an empty dim track), never a last value');
+            const lo = mk({ modeSource: 'manual', manualMode: mode }, Object.assign({}, CAR, { oil: 52, fuel: 0 })).uniforms('isgauge');
             assert.ok(lo.u_g0[3] === 1 / 7 && lo.u_g1[3] === 0, mode + ': a value above the foot lights one segment at least, an empty tank none');
         } else if (mode === 'HORIZON') {      // its numerals, row and words: its own tests below
             assert.ok(inf.sn1.text !== '' && inf.sn1.color[3] > 0 && inf.rn1.color[3] > 0, mode + ': the scale\'s numerals');

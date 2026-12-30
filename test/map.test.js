@@ -496,7 +496,7 @@ test('CarTV exit 1: a single PNG fallback, correct red pixels, names both failur
         await H.waitFor(()=>!tv.session,2000,'invalid png');
         assert.ok(/PNG.*RAW 1.*display/.test(lines[lines.length-1]));
         deny=true; await start();
-        assert.ok(!tv.session && calls===5 && /erişim reddi/.test(lines[lines.length-1]));
+        assert.ok(tv.denied); tv.start({},[]); assert.ok(!tv.session && calls===5 && /erişim reddi/.test(lines[lines.length-1]));
     } finally { cp.execFile = save; tv.stop('test'); }
 });
 

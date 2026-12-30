@@ -427,4 +427,18 @@ test('routeDraw: what the arrow layer gets for each kind (the angle in radians, 
     assert.deepStrictEqual(M.routeDraw(T(ev('vehicleTransportation', {}))), [6, 0, 0, 1]);
 });
 
+test('Sport map: separate destination and turn, no false duration on zero', () => {
+    const turn = T(ev('intersection', Object.assign({ distanceToDestination:5400, travelTime:0 }, dist('200','METER'))));
+    const m = run80(mk('ID8M',{bcPage:'id8m:map'}), withRoute({active:true,turn}));
+    m.mapWindow(true);
+    const info = () => ['lbl2','lbl0','unit0','sub0','lbl1'].map(k => m.info()[k].text);
+    assert.deepStrictEqual(info(), ['200 m','5.4 km','Mesafe','—','Süre']);
+    const next = T(ev('intersection', Object.assign({ distanceToDestination:10000, remainingTravelTimeSeconds:900 }, dist('400','METER'))));
+    run80(m,withRoute({active:true,turn:next}));
+    assert.deepStrictEqual(info(), ['400 m','10 km','Mesafe','15 dk','Süre']);
+    assert.strictEqual(m.uniforms('route').u_rb[2],0);
+    run80(m,withRoute(null));
+    assert.ok(!info().includes('Mesafe'));
+});
+
 run('route.test.js').then((n) => process.exit(n ? 1 : 0));

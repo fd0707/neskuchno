@@ -1676,4 +1676,19 @@ test('Show again (0.19.1): the turbo has cooled while Neskuchno was hidden, cold
     await f.done();
 });
 
+test('popup preference off clears pending hold but preserves assistant priority', async () => {
+    const f = await setup();
+    try {
+        await f.show();
+        const e = f.eng, pop = 'slot 0x202 status 2: 0x1000351 class 0 map 1';
+        e._onStatus(e.cr,pop);
+        assert.ok(e._givingWay());
+        f.settings.set('giveWay',false);
+        e._onStatus(e.cr,pop);
+        assert.ok(!e._givingWay() && f.log.has(/PENCERE .*kadran korundu/));
+        e._onStatus(e.cr,pop+'\nslot 0x111 status 1: 0x100 class 0 map 1');
+        assert.ok(e._givingWay());
+    } finally { await f.done(); }
+});
+
 run('engine.test.js').then((n) => process.exit(n ? 1 : 0));
