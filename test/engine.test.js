@@ -300,7 +300,7 @@ test('subscribes only to the whitelisted fields (read-only), nothing else is cal
         'de.bmw.infotainment.displaydata.DisplayDataServer2': ['functionalLibraryData'],
         'de.bmw.body.Light': ['IndicatorSteeringColumn', 'IndicatorSteeringColumnComplete'],       // 0.9.4: the BC button (subscribed, never polled)
         'de.bmw.infotainment.a4a.carplay.CarPlayManager': ['onScreenChange', 'projectedGuidanceActive'],             // 0.9.10: a route runs (CarPlay)
-        'de.bmw.infotainment.navigation.guiding.Guidance': ['guidanceState', 'guidingProvider'],  // 0.9.10: a route runs (BMW's navigation); 0.9.14: whose route
+        'de.bmw.infotainment.navigation.guiding.Guidance': ['finalDestinationInfo', 'guidanceState', 'guidingProvider'],  // 0.9.10: a route runs (BMW's navigation); 0.9.14: whose route
         'de.bmw.infotainment.misc.MDrive': ['dataDisplayGearbox'],                                 // 0.10.1: the cluster's gearbox programme (subscribed, never polled)
     });
     const NAMED = { 'de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer': 'CarPlayMedia', [f.sig.I.MEDIA]: 'HMI_CID', [f.sig.I.CARPLAY]: 'CarPlayManagerInst1', [f.sig.I.GUIDANCE]: 'Main_Instance' };
@@ -1689,6 +1689,21 @@ test('popup preference off clears pending hold but preserves assistant priority'
         e._onStatus(e.cr,pop+'\nslot 0x111 status 1: 0x100 class 0 map 1');
         assert.ok(e._givingWay());
     } finally { await f.done(); }
+});
+
+test('destination expires on route end or missed polls and does not log names', async () => {
+    const f = await setup();
+    try {
+        f.sig.carplayGuiding(true);
+        const push = () => f.sig.feed(f.sig.I.GUIDANCE, 'finalDestinationInfo', {travelTime:891, distanceInMeters:2350, name:'NEVERLOGME'});
+        push();
+        assert.deepStrictEqual(f.eng.sig.destinationNow(), {remainingMin:15,remainingM:2350});
+        assert.ok(f.log.has(/HEDEF/) && !f.log.has(/NEVERLOGME/));
+        f.clock.t += 8000;
+        assert.strictEqual(f.eng.sig.destinationNow(), null);
+        push(); f.sig.carplayGuiding(false); f.sig.carplayGuiding(true);
+        assert.strictEqual(f.eng.sig.destinationNow(), null);
+    } finally {await f.done();}
 });
 
 run('engine.test.js').then((n) => process.exit(n ? 1 : 0));
