@@ -30,6 +30,8 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 30 2026 (0.23.14, local fork) Optional parked RideTube-C mirror after Sport Map. Bench only.
+
 Dec 30 2026 (0.23.13, local fork) Turkish arrival time on the Sport map. Bench only.
 
 Dec 30 2026 (0.23.12, local fork) Separate Guidance.finalDestinationInfo from maneuver offsets. Bench only.

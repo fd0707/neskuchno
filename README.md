@@ -1,4 +1,4 @@
-# Neskuchno BC Map • ID8 SPORT 0.23.13
+# Neskuchno BC Map • ID8 SPORT 0.23.14
 
 Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvlad/neskuchno/tree/4e6c97494b7126bfb656fe331454f7ebb0cac47c) temelinde hazırlandı. G23'te veya gerçek bir araçta doğrulanmadı. Aşağıdaki özgün proje belgeleri esas geliştiriciye aittir.
 
@@ -12,6 +12,14 @@ Bu bağımsız deneme sürümü [Neskuchno 0.23.0](https://github.com/sargsyanvl
 - ID8 SPORT seçin. Bilgi paneli ve BC tuşuyla geçiş açık olsun. Göster seçin. HORIZON harita anahtarı bu temayı etkilemez.
 - Kısa BC basışları lastikler → harita → yol bilgisayarı → medya → tüketim → lastikler sırasını izler. Seçim saklanır. Kaynak kesilirse Waiting for map görünür. BC ile sayfa değiştirilebilir.
 - BMW uyarıları, hız ve vites görünmüyorsa Gizle ile çıkın. Gerekirse harita yansıtmayı ve uygulamayı durdurun. Sürüşte denenmemiştir.
+
+## 0.23.14 • RideTube-C
+
+- [onurciner/ridetube-c](https://github.com/onurciner/ridetube-c) uygulaması ve ortak görüntü üreten ytdec servisi (0.5.14 veya uyumlu sürüm) gerekir. Standart RideTube ve CarTV bu kaynağı sağlamaz. Roiteam Cluster Media kapalı kalsın.
+- Park halinde ID8 SPORT, bilgi paneli, BC tuşu ve **RideTube-C** seçeneğini açın. Eski CarTV seçeneği kapalı kalabilir. İkisi açıksa RideTube-C önceliklidir. Ekran yakalamaya geçiş yapılmaz.
+- RideTube-C'de videoyu ana ekranda oynatın ve açık bırakın. Kısa BC ile haritaya gelin. Sonraki kısa basış sol panele video getirir. Bir sonraki basış yol bilgisayarına geçer. Video seçimi kaydedilmez.
+- P ve sıfır hız doğrulanamazsa video gösterilmez. Kaynak yoksa sayfa atlanır. Kare akışı durursa harita sayfasına dönülür. Yeniden başlatmak için BC gerekir.
+- Günlükte RideTube-C satırı ilk kareyi, 5 saniyelik gönderim hızını ve durma nedenini bildirir. 384×224, hedef en çok 30 FPS. Gerçek gösterim hızı kaynağa, yük ve servis sınırlarına bağlıdır. Paylaşılan MGVF v1 dosyası salt okunur. Ses ve oynatma RideTube-C'de kalır.
 
 ## 0.23.13 • Varış saati
 
@@ -79,7 +87,7 @@ cluster-render (the cluster service of the idrive-apps project) and installed by
 
 > **Unofficial.** An independent hobby project, not affiliated with, endorsed by or connected to BMW AG. BMW and the names of its models are trademarks of their owners and are used here only to say which car this is for.
 
-> **Status: 0.23.13, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
+> **Status: 0.23.14, not verified on a car.** Everything here was built and tested on the bench: a mock of the cluster-render socket, the mgu kit's stub head unit, and
 > a software WebGL renderer that draws the app's real shaders. The pictures in `preview/` are not photos of a car. What must be checked on the car, and in what
 > order, is in [docs/PARKED_TEST_PLAN.md](docs/PARKED_TEST_PLAN.md). Read [docs/SAFETY.md](docs/SAFETY.md) before the first Show.
 >
