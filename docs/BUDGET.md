@@ -10,7 +10,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 |---|---|---|
 | Layers (one connection) | **64**: 16 effect layers and 48 text layers (the info block, the scales' numerals, the readings of M and of the 0.9.0 looks; without text layers (no info plates, no hexa, no horizon): 6) | brief: at most 64, aim 24. cluster-render 0.8+: 64 per client / 96 in all. An older cluster-render allowed 8 per client (confirmed on a car, Nov 5 2026, per the tach-styles bench notes); text layers need 0.8.11, and 0.8.18 is wanted anyway |
 | Assets | **4** (glyph atlas, grain tile, the two text fonts' atlases) and 2 fonts | brief: at most 15. cluster-render: 16 per client / 32 in all, 8 fonts per client |
-| Pixel memory | **3.84 MiB** (1024.0 KiB + 64.0 KiB + 186.0 KiB + 694.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
+| Pixel memory | **3.89 MiB** (1024.0 KiB + 64.0 KiB + 210.0 KiB + 694.0 KiB, each asset counted twice) | 16 MiB for every image of every client together |
 | Largest shader source | 6281 bytes | 65 536 bytes per shader (cluster-render) |
 | Largest inlined token count | **2981** | Neskuchno margin 7900 (8748 held on a G01; 8724 crashed another car) |
 | Most texture reads in one shader | **8** | Neskuchno margin 20 (32 held, 38 restarted a KOMBI) |
@@ -33,7 +33,7 @@ KOMBI's real limits are unknown; the marks below are other people's cars (see th
 | 8 | curve | curve | 0, 60, 1920, 592 | 82 % | 4759 |
 | 9 | info | info | 299, 146, 216, 380 | 6 % | 4616 |
 | 10 | temps | temps | 186, 244, 1394, 345 | 35 % | 3995 |
-| 11 | route | route | 125, 229, 134, 134 | 1 % | 4181 |
+| 11 | route | route | 125, 229, 134, 134 | 1 % | 4353 |
 | 12 | read | read | 374, 242, 859, 294 | 18 % | 3912 |
 | 13 | gear | gear | 802, 242, 845, 384 | 23 % | 4081 |
 | 14 | shift | shift | 0, 14, 1920, 638 | 89 % | 6281 |
@@ -56,7 +56,7 @@ No layer reaches y = 652: the bottom telltale strip is never painted (`test/engi
 | curve | 2803 | 0 | 11 / 11 | 2305 | under every Neskuchno margin |
 | info | 2874 | 0 | 12 / 12 | 171 | under every Neskuchno margin |
 | temps | 2734 | 6 | 20 / 19 | 951 | under every Neskuchno margin |
-| route | 2530 | 0 | 11 / 11 | 33 | under every Neskuchno margin |
+| route | 2659 | 0 | 11 / 11 | 35 | under every Neskuchno margin |
 | read | 2431 | 6 | 18 / 16 | 444 | under every Neskuchno margin |
 | gear | 2429 | 8 | 20 / 19 | 570 | under every Neskuchno margin |
 | shift | 2934 | 0 | 19 / 19 | 2600 | under every Neskuchno margin |
@@ -71,10 +71,10 @@ The shaders were compiled by Chrome's ANGLE (SwiftShader, GLSL ES 1.00) in `tool
 |---|---|---|---|---|
 | atlas | R8, bilinear | 1024 x 1024 | 1048576 | the temperatures, speed and gear layers (glyph signed-distance field and the label strips) |
 | grain | R8, bilinear | 256 x 256 | 65536 | the background layer |
-| text font | R8, bilinear (a distance field, range 4 px) | 512 x 372 | 190464 | the info block's text layers (Jost; cluster-render lays the strings out and draws each glyph itself) |
+| text font | R8, bilinear (a distance field, range 4 px) | 512 x 420 | 215040 | the info block's text layers (Jost; cluster-render lays the strings out and draws each glyph itself) |
 | M text font | R8, bilinear (a distance field, range 6 px) | 512 x 1388 | 710656 | the scales' numerals and M's gear, speed and temperatures (squared Orbitron numerals, Saira words) |
 
-All four are sent once at Show (one frame each, `1968.0 KiB`), never again. The service's upload cap (5500 KB/s) is not a concern.
+All four are sent once at Show (one frame each, `1992.0 KiB`), never again. The service's upload cap (5500 KB/s) is not a concern.
 
 ## Traffic to cluster-render (30 Hz tick, changed uniforms only)
 
