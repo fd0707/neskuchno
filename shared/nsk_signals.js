@@ -591,14 +591,16 @@ class Signals {
         handlers[GUIDANCE] = {
             finalDestinationInfo: v => {
                 const b = v && v.finalDestinationInfo || v;
-                const summary = require('./nsk_route').destination(b);
+                const route = require('./nsk_route');
+                const summary = route.destination(b);
+                if (summary) summary.arrival = route.arrival(b, Date.now());
                 const source = this.routeWhy();
                 this.destination = source && summary ? {source, summary, at:this.now()} : null;
                 if (!source) return;
                 // Keys only. No street, destination, coordinates or text in diagnostics.
                 const keys = Object.keys(b || {}).filter(k=>/dist|time|length/i.test(k)).slice(0,7).join(',');
                 const line = 'HEDEF | ' + source + ' | ' + (summary && summary.remainingM !== null ? summary.remainingM + ' m' : 'mesafe yok') +
-                    ' | ' + (summary && summary.remainingMin !== null ? summary.remainingMin + ' dk' : 'süre yok') + ' | ' + keys;
+                    ' | ' + (summary && summary.remainingMin !== null ? summary.remainingMin + ' dk' : 'süre yok') + ' | varış ' + (summary && summary.arrival || '—') + ' | ' + keys;
                 if (this.lastDestLine !== line && (!this.lastDestAt || this.now()-this.lastDestAt >= 5000)) {
                     this.lastDestLine = line; this.lastDestAt = this.now(); this.log.info(line);
                 }

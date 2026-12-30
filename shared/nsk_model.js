@@ -726,13 +726,14 @@ const isWC = (key, y, cap, tone, w) => SLJ(key, IS_WC.x, y, Math.min(w || 1e4, i
 const IS_RC = { slots: [SLJ('lbl0', 868 + 160, 146, 320, 12, 'left', 'label'), SLJ('lbl2', 1010 - 60, 177, 120, 24, 'right', 'ink'),
     SLJ('unit0', 1016 + 25, 183, 50, 12, 'left', 'inkDim'), SLJ('sub0', 861 + 170, 209, 340, 12, 'left', 'inkDim')],
     arrow: [886, 177, 18], bar: [1070, 177, 118] };
-// Reuse the empty map label and the four route slots. No new display layers.
+// The map has no tyre pressures. Keep wr0 in the same font across BC transitions.
 const TRIP_TOP = {
-    lbl2: SLJ('lbl2', 947, 177, 86, 17, 'center', 'ink'),
-    lbl0: SLJ('lbl0', 1042, 163, 98, 17, 'center', 'ink'),
-    sub0: SLJ('sub0', 1147, 163, 100, 17, 'center', 'ink'),
-    unit0: SLJ('unit0', 1042, 193, 96, 12, 'center', 'inkDim'),
-    lbl1: SLJ('lbl1', 1147, 193, 90, 12, 'center', 'inkDim')
+    lbl0: SLJ('lbl0', 936, 163, 102, 17, 'center', 'ink'),
+    sub0: SLJ('sub0', 1042, 163, 96, 17, 'center', 'ink'),
+    wr0: SLM('wr0', 1099, 163, 96, 17, 'center', 'tx', 'ink'),
+    unit0: SLJ('unit0', 936, 193, 96, 12, 'center', 'inkDim'),
+    lbl1: SLJ('lbl1', 1042, 193, 90, 12, 'center', 'inkDim'),
+    lbl2: SLJ('lbl2', 1147, 193, 90, 12, 'center', 'inkDim')
 };
 const isTyreSlots = () => {
     // 0.14.0: the widget in the plate: its title, its big line and two small ones; 0.17.0: lbl0, lbl2, unit0 and sub0 the route card's (IS_RC). 0.20.0:
@@ -2040,10 +2041,11 @@ class NskModel {
             if (!R) { u.u_ra = [0, 0, 1, 0]; u.u_rk = [0, 0, 0, 0]; u.u_rc = c4(th.ink, 0.38); u.u_rh = c4(th.accent, 0.95); u.u_rb = [0, 0, 0, 0]; return u; }
             const A = R.at.arrow, B = R.at.bar, t = R.turn;
             u.u_ra = [A[0], A[1], A[2], t || R.trip ? 1 : 0];
+            if (this._tripTop()) u.u_ra = [989, 177, 1, 0];
             u.u_rk = R.trip ? [7, 0, 0, 1] : routeDraw(t);          // (0.17.3: HORIZON's trip card: a road)
             u.u_rc = c4(th.ink, 0.38);
             u.u_rh = c4(this.to.key === 'hz' ? th.zoneC : th.accent, 0.95);     // (0.15.0: HORIZON's blue; 0.18.0: POKER's red, its accent)
-            u.u_rb = [B[0], B[1], R.trip || this._tripTop() ? 0 : B[2], t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
+            u.u_rb = [B[0], B[1], R.trip || this._tripTop() ? 0 : B[2], this._tripTop() ? -1 : t && isNum(t.metres) ? Math.round(clamp(t.metres / ROUTE_M, 0, 1) * 100) / 100 : 0];     // (the trip card: no bar)
         } else if (layer === 'temps') {
             const keep = 1 - this._mt(L);                       // in M (with text layers) the left screen's rows instead
             const cOk = V.coolOk && keep > 0, oOk = V.oilOk && keep > 0;      // 0.21.0: rows that do not show send no values (they stand on their dashes, alpha 0)
@@ -2197,7 +2199,7 @@ class NskModel {
             x = x.map((sl) => (sl.key === 'bstV' ? Object.assign({}, sl, { x: gx }) : sl));
         }
         const top = this._tripTop();
-        return this._infoLayout(k).slots.map(sl => top && TRIP_TOP[sl.key] || sl).map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? isw : cv ? CV_WR : am ? LN_WR : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : ID8_WR);
+        return this._infoLayout(k).slots.map(sl => top && TRIP_TOP[sl.key] || sl).map((sl) => (sl.max === KEY_MAX[sl.key] ? sl : Object.assign({}, sl, { max: KEY_MAX[sl.key] }))).concat(this._scaleSlots(this.to), own, x, aSlots(k), m ? M_WR : k === 'id8m' ? (top ? [TRIP_TOP.wr0].concat(isw.slice(1)) : isw) : cv ? CV_WR : am ? LN_WR : k === 'hz' ? HZ_WR : k === 'pk' ? PK_WR : ID8_WR);
     }
 
     /** The tyres' pressures as written (front left, front right, rear left, rear right): in the car's unit, bar with a decimal, psi and kPa whole; a dash without one. */
@@ -2606,7 +2608,8 @@ class NskModel {
             if (this._tripTop()) {
                 const n = i.route.destination.remainingM, mins = i.route.destination.remainingMin;
                 road = '';
-                t.lbl2 = dist ? dist + ' ' + tn.unit : DASH;
+                t.lbl2 = 'Varış';
+                t.wr0 = i.route.destination.arrival || DASH;
                 t.lbl0 = !isNum(n) ? DASH : n < 1000 ? Math.round(n) + ' m' : String(+(n / 1000).toFixed(n < 100000 ? 1 : 0)).replace('.', ',') + ' km';
                 t.unit0 = 'Mesafe';
                 t.sub0 = isNum(mins) ? (mins < 600 ? mins + ' dk' : Math.floor(mins / 60) + ' sa') : DASH;

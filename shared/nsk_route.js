@@ -327,6 +327,23 @@ class Route {
 }
 
 // The event list reports turns. A different Guidance field describes the final stop.
+// Turkish BC Map uses UTC+03 even when the head unit runs in UTC.
+Route.arrival = function (b, now) {
+    const v = b.estimatedArrivalTime;
+    const seconds = b.travelTime;
+    const fallback = isNum(seconds) && seconds > 0 && seconds <= 345600 ? now + seconds * 1000 : null;
+    let eta = null;
+    if (isNum(v)) eta = v < 1e11 ? v * 1000 : v;
+    else if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(v)) eta = Date.parse(v);
+    else if (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v)) {
+        const local = now + 10800000;
+        eta = now - local % 86400000 + Number(v.slice(0,2))*3600000 + Number(v.slice(3,5))*60000;
+        if (eta < now - 60000) eta += 86400000;
+    }
+    if (!isNum(eta) || eta < now - 60000 || eta > now + 345600000 ||
+        (fallback !== null && Math.abs(eta - fallback) > 300000)) eta = fallback;
+    return eta === null ? null : new Date(eta + 10800000).toISOString().slice(11,16);
+};
 Route.destination = function (raw) {
     const b = raw && raw.finalDestinationInfo || raw;
     if (!isObj(b) || b.invalid || b.unreliable || b.valid === false) return null;
