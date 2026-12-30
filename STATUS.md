@@ -30,6 +30,8 @@ Dec 7 2026, evening, **what the car showed with 0.9.8** (the owner's two photos 
   `STANDFUNKTIONEN_...`, and on the switch-on (8) `no new layer until Show`.
 - **The car sends DisplayDataServer** (`assist DisplayDataServer: {"ldmS…`, cut): the values and their decoding are still to be read.
 
+Dec 30 2026 (0.23.11, local fork) ID8 Sport oil, fuel and route summary. Log popup decisions. Stop capture after display denial. Bench only.
+
 Dec 29 2026 (0.23.10, local fork) CarTV capture diagnostics and bounded PNG fallback. Synthetic input only.
 
 Dec 29 2026 (0.23.9, local fork) Optional parked CarPlay center-screen mirror on the ID8 Sport map aperture. Synthetic frames only. HU permissions, capture timing and panel video not verified.
